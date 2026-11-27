@@ -1,15 +1,28 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { sendPasswordResetEmail } from 'firebase/auth';
+import { auth } from '../lib/firebase';
 import { BrandLogo } from '../components/ui/BrandLogo';
-import { Mail, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { CheckCircle2, ArrowLeft } from 'lucide-react';
 
 export const ForgotPasswordPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    setIsLoading(true);
+    setErrorMessage('');
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+      setSubmitted(true);
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Unable to send password reset email.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -41,34 +54,33 @@ export const ForgotPasswordPage: React.FC = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@company.com"
-                  className="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 rounded-lg bg-neutral-50 dark:bg-neutral-800 text-xs font-mono"
+                  className="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 rounded-lg bg-neutral-50 dark:bg-neutral-800 text-xs font-mono text-neutral-900 dark:text-neutral-100"
                 />
               </div>
 
+              {errorMessage && (
+                <p className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-[11px]">
+                  {errorMessage}
+                </p>
+              )}
+
               <button
                 type="submit"
-                className="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold shadow-xs transition-colors"
+                disabled={isLoading}
+                className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg font-semibold shadow-xs transition-colors cursor-pointer"
               >
-                Send Reset Link
+                {isLoading ? 'Sending Reset Link...' : 'Send Reset Link'}
               </button>
             </form>
           ) : (
             <div className="text-center space-y-3 py-4">
               <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
               <h3 className="font-semibold text-neutral-900 dark:text-neutral-100 text-sm">
-                Password Reset Email Dispatched
+                Password Reset Email Sent
               </h3>
               <p className="text-neutral-500 leading-relaxed text-[11px]">
-                In this demo mode, a simulated reset link has been dispatched to <strong className="font-mono text-neutral-800 dark:text-neutral-200">{email}</strong>.
+                If an account exists for <strong className="font-mono text-neutral-800 dark:text-neutral-200">{email}</strong>, a password reset link has been sent to your inbox.
               </p>
-              <div className="pt-2">
-                <Link
-                  to="/reset-password?token=demo_token"
-                  className="inline-block px-4 py-2 bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 rounded-lg font-medium"
-                >
-                  Simulate Password Reset Link
-                </Link>
-              </div>
             </div>
           )}
 

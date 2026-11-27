@@ -19,6 +19,7 @@ import {
   DeliveryRecord,
   ApprovalRecord,
   ChangeRequestRecord,
+  Invoice,
 } from '../types';
 
 import {
@@ -33,6 +34,7 @@ import {
   SEED_QUOTES,
   SEED_NOTIFICATIONS,
   SEED_ACTIVITIES,
+  SEED_INVOICES,
 } from './seedData';
 
 import { calculateQuoteTotals } from '../utils/calculations';
@@ -46,6 +48,7 @@ const STORAGE_KEYS = {
   CATALOGUE: 'aqg_catalogue_v1',
   TEMPLATES: 'aqg_templates_v1',
   QUOTES: 'aqg_quotes_v1',
+  INVOICES: 'aqg_invoices_v1',
   NOTIFICATIONS: 'aqg_notifications_v1',
   ACTIVITIES: 'aqg_activities_v1',
   REQUEST_DRAFT: 'aqg_request_draft_v1',
@@ -83,6 +86,7 @@ export const StorageService = {
     safeSet(STORAGE_KEYS.CATALOGUE, SEED_CATALOGUE);
     safeSet(STORAGE_KEYS.TEMPLATES, SEED_TEMPLATES);
     safeSet(STORAGE_KEYS.QUOTES, SEED_QUOTES);
+    safeSet(STORAGE_KEYS.INVOICES, SEED_INVOICES);
     safeSet(STORAGE_KEYS.NOTIFICATIONS, SEED_NOTIFICATIONS);
     safeSet(STORAGE_KEYS.ACTIVITIES, SEED_ACTIVITIES);
     safeSet(STORAGE_KEYS.ONBOARDING_DONE, true);
@@ -93,6 +97,8 @@ export const StorageService = {
   initialize(): void {
     if (!localStorage.getItem(STORAGE_KEYS.QUOTES)) {
       this.resetAllDemoData();
+    } else if (!localStorage.getItem(STORAGE_KEYS.INVOICES)) {
+      safeSet(STORAGE_KEYS.INVOICES, SEED_INVOICES);
     }
   },
 
@@ -583,7 +589,7 @@ export const StorageService = {
         customerId: quote.customerId,
         type: delivery.status === 'failed' ? 'delivery_failed' : 'send_attempted',
         title: delivery.status === 'failed' ? 'Email delivery failed' : 'Quotation email sent',
-        description: `Revision ${delivery.revisionNumber} sent to ${delivery.recipientEmail}. Status: ${delivery.status}. (Simulated in demo mode).`,
+        description: `Revision ${delivery.revisionNumber} dispatched to ${delivery.recipientEmail}. Status: ${delivery.status}.`,
         performedBy: delivery.sentBy,
         performedByName: 'System / User',
         timestamp: new Date().toISOString(),
@@ -652,5 +658,62 @@ export const StorageService = {
     const notifs = this.getNotifications();
     notifs.forEach((n) => (n.read = true));
     safeSet(STORAGE_KEYS.NOTIFICATIONS, notifs);
+  },
+
+  // Invoices
+  getInvoices(): Invoice[] {
+    return safeGet<Invoice[]>(STORAGE_KEYS.INVOICES, SEED_INVOICES);
+  },
+
+  getInvoiceById(id: string): Invoice | undefined {
+    return this.getInvoices().find((inv) => inv.id === id);
+  },
+
+  saveInvoice(invoice: Invoice): Invoice {
+    const list = this.getInvoices();
+    const updated: Invoice = {
+      ...invoice,
+      updatedAt: new Date().toISOString(),
+    };
+    const idx = list.findIndex((i) => i.id === invoice.id);
+    if (idx !== -1) {
+      list[idx] = updated;
+    } else {
+      list.unshift(updated);
+    }
+    safeSet(STORAGE_KEYS.INVOICES, list);
+    return updated;
+  },
+
+  deleteQuote(quoteId: string): void {
+    const list = this.getQuotes().filter((q) => q.id !== quoteId);
+    safeSet(STORAGE_KEYS.QUOTES, list);
+  },
+
+  deleteInvoice(invoiceId: string): void {
+    const list = this.getInvoices().filter((i) => i.id !== invoiceId);
+    safeSet(STORAGE_KEYS.INVOICES, list);
+  },
+
+  deleteCustomer(customerId: string): void {
+    const list = this.getCustomers().filter((c) => c.id !== customerId);
+    safeSet(STORAGE_KEYS.CUSTOMERS, list);
+  },
+
+  deleteCatalogueItem(itemId: string): void {
+    const list = this.getCatalogue().filter((c) => c.id !== itemId);
+    safeSet(STORAGE_KEYS.CATALOGUE, list);
+  },
+
+  getNextInvoiceNumber(): string {
+    const list = this.getInvoices();
+    const nums = list
+      .map((inv) => {
+        const m = inv.invoiceNumber.match(/(\d+)$/);
+        return m ? parseInt(m[1], 10) : 200;
+      })
+      .filter((n) => !Number.isNaN(n));
+    const maxNum = nums.length > 0 ? Math.max(...nums) : 200;
+    return `INV-2027-${String(maxNum + 1).padStart(4, '0')}`;
   },
 };

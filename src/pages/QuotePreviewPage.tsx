@@ -5,6 +5,8 @@ import { StorageService } from '../services/storage';
 import { Quote } from '../types';
 import { QuoteDocument } from '../components/quote/QuoteDocument';
 import { SendQuoteModal } from '../components/quote/SendQuoteModal';
+import { ShareDocumentModal } from '../components/ui/ShareDocumentModal';
+import { quoteAdapter } from '../services/quoteAdapter';
 import { exportQuoteToPdf } from '../utils/pdfExport';
 import { formatDate } from '../utils/formatters';
 import {
@@ -16,11 +18,11 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
-  FileCheck2,
   SlidersHorizontal,
   X,
   FileDown,
   ShieldCheck,
+  Share2,
 } from 'lucide-react';
 
 export const QuotePreviewPage: React.FC = () => {
@@ -31,6 +33,7 @@ export const QuotePreviewPage: React.FC = () => {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('tpl_standard');
   const [isSendModalOpen, setIsSendModalOpen] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
 
   // PDF Export states
   const [isExporting, setIsExporting] = useState(false);
@@ -85,7 +88,6 @@ export const QuotePreviewPage: React.FC = () => {
       return;
     }
 
-    // If not finalized and user hasn't explicitly confirmed draft export, prompt them
     if (!isFinalized && !forceDraftExport) {
       setIsDraftWarningModalOpen(true);
       return;
@@ -109,7 +111,6 @@ export const QuotePreviewPage: React.FC = () => {
         onProgress: (status) => setExportProgress(status),
       });
 
-      // Record activity log
       StorageService.addActivity({
         quoteId: quote.id,
         customerId: quote.customerId,
@@ -157,26 +158,24 @@ export const QuotePreviewPage: React.FC = () => {
             >
               <ArrowLeft className="w-4 h-4" />
             </Link>
-            <div>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-bold text-sm text-neutral-900 dark:text-neutral-100">
-                  {quote.quoteNumber}
-                </span>
-                <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 font-semibold">
-                  Rev {quote.currentRevision}
-                </span>
-              </div>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="font-bold text-sm text-neutral-900 dark:text-neutral-100">
+                {quote.quoteNumber}
+              </span>
+              <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 font-semibold">
+                Rev {quote.currentRevision}
+              </span>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5">
             {isFinalized ? (
-              <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
+              <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
                 <CheckCircle2 className="w-3 h-3" />
                 <span>Approved</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded border border-amber-200 dark:border-amber-800">
+              <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded border border-amber-200 dark:border-amber-800 whitespace-nowrap">
                 <AlertCircle className="w-3 h-3" />
                 <span>Draft</span>
               </span>
@@ -186,11 +185,10 @@ export const QuotePreviewPage: React.FC = () => {
 
         {/* Action Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-          {/* Template Switcher */}
           <select
             value={selectedTemplateId}
             onChange={(e) => setSelectedTemplateId(e.target.value)}
-            className="flex-1 sm:flex-none px-2 py-1.5 text-xs bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg font-medium text-neutral-700 dark:text-neutral-200 focus:outline-none"
+            className="flex-1 sm:flex-none px-2 py-1.5 text-xs bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg font-medium text-neutral-700 dark:text-neutral-200 focus:outline-hidden"
           >
             {templates.map((tpl) => (
               <option key={tpl.id} value={tpl.id}>
@@ -199,31 +197,37 @@ export const QuotePreviewPage: React.FC = () => {
             ))}
           </select>
 
-          {/* Edit Shortcut */}
+          <button
+            type="button"
+            onClick={() => setIsShareModalOpen(true)}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 text-neutral-800 dark:text-neutral-200 rounded-lg text-xs font-semibold shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Share2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+            <span>Share</span>
+          </button>
+
           <Link
             to={`/app/quotes/${quote.id}/edit`}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-750 text-neutral-800 dark:text-neutral-200 rounded-lg text-xs font-medium shadow-2xs transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 text-neutral-800 dark:text-neutral-200 rounded-lg text-xs font-medium shadow-2xs transition-colors whitespace-nowrap"
           >
             <Edit className="w-3.5 h-3.5 text-neutral-500" />
             <span className="hidden xs:inline">Edit</span>
           </Link>
 
-          {/* Export Options trigger */}
           <button
             type="button"
             onClick={() => setIsExportOptionsModalOpen(true)}
-            className="p-1.5 text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg border border-neutral-200 dark:border-neutral-700 transition-colors"
+            className="p-1.5 text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg border border-neutral-200 dark:border-neutral-700 transition-colors cursor-pointer"
             title="PDF Export Configuration"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
           </button>
 
-          {/* Primary Direct Export PDF Button */}
           <button
             type="button"
             onClick={() => handleExportPdf(false)}
             disabled={isExporting}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-xs transition-all ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-xs transition-all whitespace-nowrap cursor-pointer ${
               isFinalized
                 ? 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white'
                 : 'bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-neutral-100 dark:text-neutral-900'
@@ -242,26 +246,24 @@ export const QuotePreviewPage: React.FC = () => {
             )}
           </button>
 
-          {/* Secondary Print / Browser Dialog */}
           <button
             type="button"
             onClick={handlePrint}
-            className="p-1.5 sm:px-3 sm:py-1.5 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-750 text-neutral-800 dark:text-neutral-200 rounded-lg text-xs font-medium shadow-2xs transition-colors"
+            className="p-1.5 sm:px-3 sm:py-1.5 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 text-neutral-800 dark:text-neutral-200 rounded-lg text-xs font-medium shadow-2xs transition-colors cursor-pointer"
             title="Print using browser dialog"
           >
             <Printer className="w-3.5 h-3.5 text-neutral-500" />
             <span className="hidden sm:inline ml-1">Print</span>
           </button>
 
-          {/* Send by Email (for approved quotes) */}
           {isFinalized && (
             <button
               type="button"
               onClick={() => setIsSendModalOpen(true)}
-              className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors"
+              className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer whitespace-nowrap"
             >
               <Send className="w-3.5 h-3.5" />
-              <span>Send</span>
+              <span>Email</span>
             </button>
           )}
         </div>
@@ -483,6 +485,42 @@ export const QuotePreviewPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Multi-Channel Share Modal */}
+      <ShareDocumentModal
+        isOpen={isShareModalOpen}
+        onClose={() => setIsShareModalOpen(false)}
+        document={{
+          id: quote.id,
+          type: 'quotation',
+          number: quote.quoteNumber,
+          title: quote.title,
+          grandTotal: quote.grandTotal,
+          currency: quote.currency,
+          dateLabel: 'Valid Until',
+          dateValue: formatDate(quote.validUntil),
+          status: quote.status,
+          summary: quote.scopeSummary,
+        }}
+        customer={customer}
+        business={business}
+        onDirectEmailSend={async (payload) => {
+          const res = await quoteAdapter.sendApprovedQuotation(
+            {
+              quoteId: quote.id,
+              revisionNumber: quote.currentRevision,
+              recipientEmail: payload.recipientEmail,
+              subject: payload.subject,
+              message: payload.message,
+              idempotencyKey: `preview_share_${quote.id}_${Date.now()}`,
+            },
+            currentUser
+          );
+          const reloaded = StorageService.getQuoteById(quote.id);
+          if (reloaded) setQuote(reloaded);
+          return res.status === 'delivered';
+        }}
+      />
     </div>
   );
 };

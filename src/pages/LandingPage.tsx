@@ -136,12 +136,9 @@ export const LandingPage: React.FC = () => {
 
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-hidden subtle-animated-bg text-neutral-900 dark:text-neutral-100 flex flex-col font-sans selection:bg-blue-100 selection:text-blue-900 relative">
-      {/* Ambient background glow & vibrant high-tech aura */}
+      {/* Subtle architectural drafting grid */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1100px] h-[550px] bg-gradient-to-b from-blue-500/20 via-indigo-500/15 to-transparent blur-3xl rounded-full pointer-events-none" />
-        <div className="absolute top-36 -left-32 w-96 h-96 bg-cyan-500/15 blur-3xl rounded-full pointer-events-none" />
-        <div className="absolute top-52 -right-32 w-96 h-96 bg-blue-600/15 blur-3xl rounded-full pointer-events-none" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#8080800c_1px,transparent_1px),linear-gradient(to_bottom,#8080800c_1px,transparent_1px)] bg-[size:28px_28px] [mask-image:radial-gradient(ellipse_65%_55%_at_50%_0%,#000_75%,transparent_100%)] pointer-events-none" />
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:28px_28px] [mask-image:radial-gradient(ellipse_65%_55%_at_50%_0%,#000_75%,transparent_100%)] pointer-events-none" />
       </div>
 
       {/* Top Bar following Top Bar Contract: Brand, Nav links, 1 Primary Action */}
@@ -275,7 +272,7 @@ export const LandingPage: React.FC = () => {
 
         {/* Punchy, Credible Copy */}
         <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 max-w-xl mx-auto leading-relaxed">
-          Quotivo maps customer briefs directly to your verified trade price catalogue with <strong>zero rate hallucination</strong>, enforces human approval governance, and dispatches print-ready quotes via n8n automation.
+          Quotivo maps customer briefs directly to your verified trade price catalogue with <strong>zero rate hallucination</strong>, generates smart commercial invoices, enforces approval sign-off with automatic client email dispatch, and shares via WhatsApp, LinkedIn, or Email.
         </p>
 
         {/* Executive Action CTAs */}
@@ -1437,7 +1434,7 @@ export const LandingPage: React.FC = () => {
             to="/app"
             className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs hover:shadow-blue-500/20 transition-all"
           >
-            <span>Open Demo Application</span>
+            <span>Open Workspace</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -1450,16 +1447,16 @@ export const LandingPage: React.FC = () => {
             {/* Col 1: Brand & Status (2 cols on lg) */}
             <div className="lg:col-span-2 space-y-3">
               <Link to="/" className="inline-block hover:opacity-90 transition-opacity">
-                <BrandLogo size="xs" showTagline={true} tagline="Commercial Quoting SaaS" />
+                <BrandLogo size="xs" showTagline={true} tagline="Commercial Quoting & Invoicing" />
               </Link>
               <p className="text-xs text-neutral-500 max-w-sm leading-relaxed">
-                Deterministic quoting engine engineered for trade contractors, HVAC specialists, and engineering builders. Grounded in your own registered catalogue rates.
+                Deterministic quoting and invoicing platform engineered for trade contractors, HVAC specialists, and engineering builders. Grounded in your own registered catalogue rates.
               </p>
               {/* Live Service Indicator */}
               <div className="pt-2">
                 <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-[11px] text-emerald-700 dark:text-emerald-400 font-mono">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>n8n Cloud Engine Live · Relay Operational</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  <span>Cloud SQL & Email Relay Operational</span>
                 </div>
               </div>
             </div>

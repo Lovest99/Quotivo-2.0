@@ -11,7 +11,7 @@ import {
   Copy,
   ChevronUp,
   ChevronDown,
-  Wand2,
+  PenLine,
   AlertCircle,
   HelpCircle,
   Check,
@@ -202,7 +202,7 @@ export const QuoteItemsEditor: React.FC<QuoteItemsEditorProps> = ({
         <div className="p-3.5 bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/60 rounded-xl space-y-2 text-xs animate-in fade-in duration-150">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-blue-900 dark:text-blue-200 flex items-center gap-1.5">
-              <Wand2 className="w-3.5 h-3.5 text-blue-600" />
+              <PenLine className="w-3.5 h-3.5 text-blue-600" />
               Proposed Description Revision
             </span>
             <div className="flex items-center gap-2">
@@ -352,7 +352,7 @@ export const QuoteItemsEditor: React.FC<QuoteItemsEditorProps> = ({
 
                       {isEditable && (
                         <div className="ml-auto flex items-center gap-1 text-[10px] text-neutral-400">
-                          <span className="text-neutral-400">AI polish:</span>
+                          <span className="text-neutral-400">Polish copy:</span>
                           <button
                             type="button"
                             disabled={isRewriting}
@@ -655,8 +655,8 @@ export const QuoteItemsEditor: React.FC<QuoteItemsEditorProps> = ({
               {isEditable && (
                 <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between text-[11px] text-neutral-500">
                   <span className="flex items-center gap-1">
-                    <Wand2 className="w-3 h-3 text-blue-500" />
-                    AI polish:
+                    <PenLine className="w-3 h-3 text-blue-600" />
+                    Polish copy:
                   </span>
                   <div className="flex items-center gap-2">
                     <button

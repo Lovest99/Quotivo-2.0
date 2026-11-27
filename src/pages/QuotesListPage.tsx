@@ -1,30 +1,31 @@
 import React, { useState, useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { QuoteStatus, Quote } from '../types';
 import { QuoteStatusBadge, DeliveryStatusBadge } from '../components/ui/StatusBadges';
 import { CurrencyAmount } from '../components/ui/CurrencyAmount';
+import { ShareDocumentModal } from '../components/ui/ShareDocumentModal';
 import { formatDate } from '../utils/formatters';
 import {
   Search,
-  Filter,
   Plus,
   Eye,
   Edit,
   Copy,
   Archive,
-  ArrowUpDown,
   X,
   FileSpreadsheet,
   Download,
   SlidersHorizontal,
-  Check,
   ChevronDown,
+  Share2,
+  Receipt,
 } from 'lucide-react';
 
 export const QuotesListPage: React.FC = () => {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { quotes, customers, saveQuote, showToast } = useApp();
+  const { quotes, customers, business, saveQuote, createInvoiceFromQuote, showToast } = useApp();
 
   const activeTab = searchParams.get('status') || 'all';
   const [searchQuery, setSearchQuery] = useState('');
@@ -33,6 +34,7 @@ export const QuotesListPage: React.FC = () => {
   const [deliveryFilter, setDeliveryFilter] = useState('all');
   const [sortBy, setSortBy] = useState<'date_desc' | 'date_asc' | 'total_desc' | 'total_asc'>('date_desc');
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
+  const [shareQuote, setShareQuote] = useState<Quote | null>(null);
 
   const activeFilterCount =
     (customerFilter !== 'all' ? 1 : 0) +
@@ -472,6 +474,25 @@ export const QuotesListPage: React.FC = () => {
                       </Link>
                       <button
                         type="button"
+                        onClick={() => setShareQuote(q)}
+                        className="p-1.5 text-neutral-500 hover:text-blue-600 dark:hover:text-blue-400 rounded cursor-pointer"
+                        title="Share via WhatsApp, LinkedIn or Email"
+                      >
+                        <Share2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const inv = createInvoiceFromQuote(q, 'full');
+                          navigate(`/app/invoices/${inv.id}`);
+                        }}
+                        className="p-1.5 text-neutral-500 hover:text-emerald-600 dark:hover:text-emerald-400 rounded cursor-pointer"
+                        title="Convert to Invoice"
+                      >
+                        <Receipt className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => handleDuplicate(q)}
                         className="p-1.5 text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100 rounded cursor-pointer"
                         title="Duplicate"
@@ -542,6 +563,14 @@ export const QuotesListPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setShareQuote(q)}
+                    className="p-1 text-neutral-400 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer"
+                    title="Share Quotation"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                  </button>
                   <Link
                     to={`/app/quotes/${q.id}/preview`}
                     className="p-1 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
@@ -590,6 +619,26 @@ export const QuotesListPage: React.FC = () => {
             </Link>
           </div>
         </div>
+      )}
+      {shareQuote && (
+        <ShareDocumentModal
+          isOpen={true}
+          onClose={() => setShareQuote(null)}
+          document={{
+            id: shareQuote.id,
+            type: 'quotation',
+            number: shareQuote.quoteNumber,
+            title: shareQuote.title,
+            grandTotal: shareQuote.grandTotal,
+            currency: shareQuote.currency,
+            dateLabel: 'Valid Until',
+            dateValue: formatDate(shareQuote.validUntil),
+            status: shareQuote.status,
+            summary: shareQuote.scopeSummary,
+          }}
+          customer={customers.find((c) => c.id === shareQuote.customerId)}
+          business={business}
+        />
       )}
     </div>
   );

@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   PlusCircle,
   FileSpreadsheet,
+  Receipt,
   CheckSquare,
   Users,
   BookOpen,
@@ -13,14 +14,9 @@ import {
   History,
   Settings,
   X,
-  Sparkles,
-  Shield,
   Layers,
   Sun,
   Moon,
-  ShieldCheck,
-  UserCheck,
-  ShieldAlert,
 } from 'lucide-react';
 import { UserRole } from '../../types';
 
@@ -32,6 +28,7 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   const {
     quotes,
+    invoices,
     business,
     currentUser,
     switchRole,
@@ -41,12 +38,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     toggleTheme,
   } = useApp();
 
-  const pendingApprovalsCount = quotes.filter((q) => q.status === 'awaiting_approval').length;
+  const pendingApprovalsCount =
+    quotes.filter((q) => q.status === 'awaiting_approval').length +
+    invoices.filter((i) => i.status === 'awaiting_approval').length;
 
   const navItems = [
     { label: 'Overview', to: '/app', icon: LayoutDashboard, end: true },
     { label: 'New Request', to: '/app/requests/new', icon: PlusCircle },
     { label: 'Quotes', to: '/app/quotes', icon: FileSpreadsheet },
+    { label: 'Invoices', to: '/app/invoices', icon: Receipt },
     {
       label: 'Approvals',
       to: '/app/approvals',

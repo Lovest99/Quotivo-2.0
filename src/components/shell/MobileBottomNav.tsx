@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
   FileSpreadsheet,
+  Receipt,
   Plus,
   Users,
   MoreHorizontal,
@@ -17,22 +18,21 @@ import { useApp } from '../../context/AppContext';
 
 export const MobileBottomNav: React.FC = () => {
   const [isMoreOpen, setIsMoreOpen] = useState(false);
-  const { quotes } = useApp();
-  const pendingApprovals = quotes.filter((q) => q.status === 'awaiting_approval').length;
+  const { quotes, invoices } = useApp();
+  const pendingApprovals =
+    quotes.filter((q) => q.status === 'awaiting_approval').length +
+    invoices.filter((i) => i.status === 'awaiting_approval').length;
 
   return (
     <>
       {/* "More" Sheet on mobile */}
       {isMoreOpen && (
         <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/50 backdrop-blur-xs lg:hidden animate-in fade-in duration-150">
-          <div
-            className="flex-1"
-            onClick={() => setIsMoreOpen(false)}
-          />
+          <div className="flex-1" onClick={() => setIsMoreOpen(false)} />
           <div className="bg-white dark:bg-neutral-900 border-t border-neutral-200 dark:border-neutral-800 rounded-t-2xl p-4 shadow-xl space-y-3 animate-in slide-in-from-bottom duration-200">
             <div className="flex items-center justify-between pb-2 border-b border-neutral-100 dark:border-neutral-800">
               <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-                Additional Tools
+                Workspace Tools
               </span>
               <button
                 onClick={() => setIsMoreOpen(false)}
@@ -48,13 +48,22 @@ export const MobileBottomNav: React.FC = () => {
                 onClick={() => setIsMoreOpen(false)}
                 className="flex items-center gap-2.5 p-3 rounded-lg border border-neutral-100 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 font-medium"
               >
-                <CheckSquare className="w-4 h-4 text-blue-600" />
+                <CheckSquare className="w-4 h-4 text-blue-600 shrink-0" />
                 <span>Approvals</span>
                 {pendingApprovals > 0 && (
-                  <span className="ml-auto text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-950 text-blue-700">
+                  <span className="ml-auto text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
                     {pendingApprovals}
                   </span>
                 )}
+              </NavLink>
+
+              <NavLink
+                to="/app/customers"
+                onClick={() => setIsMoreOpen(false)}
+                className="flex items-center gap-2.5 p-3 rounded-lg border border-neutral-100 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 font-medium"
+              >
+                <Users className="w-4 h-4 text-blue-600 shrink-0" />
+                <span>Customers</span>
               </NavLink>
 
               <NavLink
@@ -62,7 +71,7 @@ export const MobileBottomNav: React.FC = () => {
                 onClick={() => setIsMoreOpen(false)}
                 className="flex items-center gap-2.5 p-3 rounded-lg border border-neutral-100 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 font-medium"
               >
-                <BookOpen className="w-4 h-4 text-blue-600" />
+                <BookOpen className="w-4 h-4 text-blue-600 shrink-0" />
                 <span>Catalogue</span>
               </NavLink>
 
@@ -71,7 +80,7 @@ export const MobileBottomNav: React.FC = () => {
                 onClick={() => setIsMoreOpen(false)}
                 className="flex items-center gap-2.5 p-3 rounded-lg border border-neutral-100 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 font-medium"
               >
-                <LayoutTemplate className="w-4 h-4 text-blue-600" />
+                <LayoutTemplate className="w-4 h-4 text-blue-600 shrink-0" />
                 <span>Templates</span>
               </NavLink>
 
@@ -80,17 +89,17 @@ export const MobileBottomNav: React.FC = () => {
                 onClick={() => setIsMoreOpen(false)}
                 className="flex items-center gap-2.5 p-3 rounded-lg border border-neutral-100 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 font-medium"
               >
-                <History className="w-4 h-4 text-blue-600" />
+                <History className="w-4 h-4 text-blue-600 shrink-0" />
                 <span>Activity</span>
               </NavLink>
 
               <NavLink
                 to="/app/settings/business"
                 onClick={() => setIsMoreOpen(false)}
-                className="col-span-2 flex items-center gap-2.5 p-3 rounded-lg border border-neutral-100 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 font-medium"
+                className="flex items-center gap-2.5 p-3 rounded-lg border border-neutral-100 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 font-medium"
               >
-                <Settings className="w-4 h-4 text-blue-600" />
-                <span>Business & Integration Settings</span>
+                <Settings className="w-4 h-4 text-blue-600 shrink-0" />
+                <span>Settings</span>
               </NavLink>
             </div>
           </div>
@@ -139,7 +148,7 @@ export const MobileBottomNav: React.FC = () => {
           </NavLink>
 
           <NavLink
-            to="/app/customers"
+            to="/app/invoices"
             className={({ isActive }) =>
               `flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-[11px] font-medium transition-colors ${
                 isActive
@@ -148,8 +157,8 @@ export const MobileBottomNav: React.FC = () => {
               }`
             }
           >
-            <Users className="w-4 h-4 mb-0.5" />
-            <span>Customers</span>
+            <Receipt className="w-4 h-4 mb-0.5" />
+            <span>Invoices</span>
           </NavLink>
 
           <button

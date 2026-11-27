@@ -18,7 +18,7 @@ import {
   Copy,
   Archive,
   ArrowLeft,
-  Wand2,
+  PenLine,
   AlertTriangle,
   Clock,
   ShieldAlert,
@@ -232,7 +232,7 @@ export const QuoteEditorPage: React.FC = () => {
 
             {hasUnsavedChanges && (
               <span className="hidden sm:inline-flex items-center gap-1 text-[11px] text-amber-600 dark:text-amber-400 font-medium mr-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                 <span>Unsaved</span>
               </span>
             )}
@@ -373,7 +373,7 @@ export const QuoteEditorPage: React.FC = () => {
                 disabled={isClarifyingScope}
                 className="inline-flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 font-medium hover:underline cursor-pointer"
               >
-                <Wand2 className="w-3.5 h-3.5" />
+                <PenLine className="w-3.5 h-3.5" />
                 <span>Clarify Scope</span>
               </button>
             </div>

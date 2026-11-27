@@ -8,23 +8,33 @@ declare global {
 
 export const createPool = (): Pool => {
   if (!global._postgresPool) {
-    const connectionString = process.env.DATABASE_URL;
+    const connectionString = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+    const isVercel = Boolean(process.env.VERCEL);
+    const needsSsl =
+      Boolean(connectionString) &&
+      (connectionString!.includes('sslmode=require') ||
+        connectionString!.includes('supabase') ||
+        connectionString!.includes('neon') ||
+        connectionString!.includes('vercel-storage') ||
+        process.env.DATABASE_SSL === 'true');
+
     global._postgresPool = new Pool(
       connectionString && connectionString.trim() !== ''
         ? {
             connectionString,
-            ssl: connectionString.includes('sslmode=require') || connectionString.includes('supabase') || connectionString.includes('neon')
-              ? { rejectUnauthorized: false }
-              : undefined,
-            max: 10,
+            ssl: needsSsl ? { rejectUnauthorized: false } : undefined,
+            max: isVercel ? 5 : 10,
+            idleTimeoutMillis: isVercel ? 10000 : 30000,
             connectionTimeoutMillis: 15000,
           }
         : {
             host: process.env.SQL_HOST,
+            port: process.env.SQL_PORT ? Number(process.env.SQL_PORT) : undefined,
             user: process.env.SQL_USER,
             password: process.env.SQL_PASSWORD,
             database: process.env.SQL_DB_NAME,
-            max: 10,
+            max: isVercel ? 5 : 10,
+            idleTimeoutMillis: isVercel ? 10000 : 30000,
             connectionTimeoutMillis: 15000,
           }
     );

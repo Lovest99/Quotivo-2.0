@@ -13,7 +13,7 @@ export const users = pgTable('users', {
   updatedAt: timestamp('updated_at').defaultNow(),
 });
 
-// Business Profile & Quoting Defaults table
+// Business Profile, Quoting Defaults & Workspace Configuration table
 export const businesses = pgTable('businesses', {
   id: serial('id').primaryKey(),
   userId: text('user_id').notNull(), // Links to users.uid
@@ -23,18 +23,29 @@ export const businesses = pgTable('businesses', {
   logoUrl: text('logo_url').default(''),
   email: text('email').default(''),
   phone: text('phone').default(''),
+  website: text('website').default(''),
   street: text('street').default(''),
   city: text('city').default(''),
   state: text('state').default(''),
   postalCode: text('postal_code').default(''),
+  country: text('country').default('United States'),
   taxRegistrationNumber: text('tax_registration_number').default(''),
+  companyNumber: text('company_number').default(''),
+  bankDetails: text('bank_details').default(''),
   currency: text('currency').default('USD'),
   quoteNumberPrefix: text('quote_number_prefix').default('Q-2027-'),
+  nextNumberSequence: integer('next_number_sequence').default(105),
   defaultValidityDays: integer('default_validity_days').default(30),
   defaultTaxRate: doublePrecision('default_tax_rate').default(10),
   defaultPaymentTerms: text('default_payment_terms').default('30% deposit upon award; balance net 14 days post-completion.'),
   defaultFooterNotes: text('default_footer_notes').default('All works guaranteed under trade compliance standards. Valid for specified duration.'),
   defaultDepositPercent: doublePrecision('default_deposit_percent').default(30),
+  requireApprovalBeforeSending: boolean('require_approval_before_sending').default(true),
+  teamJson: jsonb('team_json').default([]),
+  templatesJson: jsonb('templates_json').default([]),
+  notificationsJson: jsonb('notifications_json').default([]),
+  subscriptionPlan: text('subscription_plan').default('pro'),
+  billingInterval: text('billing_interval').default('monthly'),
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
 });
@@ -79,10 +90,13 @@ export const quotes = pgTable('quotes', {
   userId: text('user_id').notNull(),
   customerId: text('customer_id').notNull(),
   quoteNumber: text('quote_number').notNull(),
+  publicToken: text('public_token').default(''),
   title: text('title').notNull(),
   scopeSummary: text('scope_summary').notNull().default(''),
+  introduction: text('introduction').default(''),
   currency: text('currency').notNull().default('USD'),
   subtotal: doublePrecision('subtotal').notNull().default(0),
+  discountTotal: doublePrecision('discount_total').notNull().default(0),
   taxRate: doublePrecision('tax_rate').notNull().default(0),
   taxAmount: doublePrecision('tax_amount').notNull().default(0),
   grandTotal: doublePrecision('grand_total').notNull().default(0),
@@ -94,10 +108,18 @@ export const quotes = pgTable('quotes', {
   validUntil: text('valid_until').notNull(),
   exclusions: text('exclusions').default(''),
   footerNotes: text('footer_notes').default(''),
-  status: text('status').notNull().default('draft'), // 'draft' | 'needs_info' | 'awaiting_approval' | 'changes_requested' | 'approved' | 'sent' | 'accepted' | 'declined' | 'archived'
+  status: text('status').notNull().default('draft'),
   currentRevision: integer('current_revision').notNull().default(1),
-  deliveryStatus: text('delivery_status').notNull().default('not_sent'), // 'not_sent' | 'sent' | 'delivered' | 'failed'
+  deliveryStatus: text('delivery_status').notNull().default('not_sent'),
   n8nQuoteId: text('n8n_quote_id').default(''),
+  createdById: text('created_by_id').default(''),
+  createdByName: text('created_by_name').default('Authorized Estimator'),
+  approvalHistoryJson: jsonb('approval_history_json').default([]),
+  changeRequestsJson: jsonb('change_requests_json').default([]),
+  deliveryHistoryJson: jsonb('delivery_history_json').default([]),
+  customerResponseJson: jsonb('customer_response_json'),
+  flagsJson: jsonb('flags_json'),
+  unmatchedItemsJson: jsonb('unmatched_items_json').default([]),
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
 });
@@ -113,9 +135,15 @@ export const quoteLineItems = pgTable('quote_line_items', {
   quantity: doublePrecision('quantity').notNull().default(1),
   unit: text('unit').notNull().default('item'),
   unitPrice: doublePrecision('unit_price').notNull().default(0),
+  discountPercent: doublePrecision('discount_percent').notNull().default(0),
+  taxRate: doublePrecision('tax_rate').notNull().default(10),
+  taxCategory: text('tax_category').default('standard'),
   subtotal: doublePrecision('subtotal').notNull().default(0),
   isCustom: boolean('is_custom').default(false),
+  isAssumedQuantity: boolean('is_assumed_quantity').default(false),
   isPriceRequired: boolean('is_price_required').default(false),
+  notes: text('notes').default(''),
+  category: text('category').default(''),
   orderIndex: integer('order_index').default(0),
 });
 
@@ -124,7 +152,7 @@ export const quoteRevisions = pgTable('quote_revisions', {
   id: serial('id').primaryKey(),
   quoteId: text('quote_id').notNull().references(() => quotes.id, { onDelete: 'cascade' }),
   revisionNumber: integer('revision_number').notNull(),
-  snapshotData: jsonb('snapshot_data').notNull(), // Full JSON snapshot of the quote at this revision
+  snapshotData: jsonb('snapshot_data').notNull(),
   changeSummary: text('change_summary').default(''),
   createdBy: text('created_by').default(''),
   createdByName: text('created_by_name').default(''),
@@ -136,7 +164,7 @@ export const activityLogs = pgTable('activity_logs', {
   id: text('id').primaryKey(),
   quoteId: text('quote_id').default(''),
   customerId: text('customer_id').default(''),
-  type: text('type').notNull(), // 'quote_created' | 'quote_updated' | 'revision_created' | 'approval_requested' | 'quote_approved' | 'quote_sent' | 'quote_accepted' | 'quote_exported'
+  type: text('type').notNull(),
   title: text('title').notNull(),
   description: text('description').notNull().default(''),
   performedBy: text('performed_by').default(''),
@@ -145,16 +173,72 @@ export const activityLogs = pgTable('activity_logs', {
   timestamp: timestamp('timestamp').defaultNow(),
 });
 
-// N8N Inbox & Webhook Events table (Tracks all incoming and outgoing n8n automation requests)
+// N8N Inbox & Webhook Events table
 export const n8nWebhookEvents = pgTable('n8n_webhook_events', {
   id: serial('id').primaryKey(),
   quoteId: text('quote_id').default(''),
-  direction: text('direction').notNull().default('inbound'), // 'inbound' | 'outbound'
-  eventType: text('event_type').notNull(), // 'quote_request' | 'quote_approval' | 'client_response' | 'status_sync'
+  direction: text('direction').notNull().default('inbound'),
+  eventType: text('event_type').notNull(),
   payload: jsonb('payload').notNull(),
-  status: text('status').notNull().default('processed'), // 'pending' | 'processed' | 'failed'
+  status: text('status').notNull().default('processed'),
   errorMessage: text('error_message').default(''),
   createdAt: timestamp('created_at').defaultNow(),
+});
+
+// Commercial Invoices table
+export const invoices = pgTable('invoices', {
+  id: text('id').primaryKey(), // e.g. 'inv_1700000000'
+  userId: text('user_id').notNull(),
+  customerId: text('customer_id').notNull(),
+  quoteId: text('quote_id').default(''),
+  quoteNumber: text('quote_number').default(''),
+  invoiceNumber: text('invoice_number').notNull(),
+  publicToken: text('public_token').default(''),
+  title: text('title').notNull(),
+  summary: text('summary').default(''),
+  billingType: text('billing_type').notNull().default('full'),
+  currency: text('currency').notNull().default('USD'),
+  subtotal: doublePrecision('subtotal').notNull().default(0),
+  discountTotal: doublePrecision('discount_total').notNull().default(0),
+  taxRate: doublePrecision('tax_rate').notNull().default(0),
+  taxTotal: doublePrecision('tax_total').notNull().default(0),
+  grandTotal: doublePrecision('grand_total').notNull().default(0),
+  amountPaid: doublePrecision('amount_paid').notNull().default(0),
+  balanceDue: doublePrecision('balance_due').notNull().default(0),
+  paymentTerms: text('payment_terms').default('Net 14 days via ACH or wire transfer.'),
+  bankDetails: text('bank_details').default(''),
+  notes: text('notes').default(''),
+  issueDate: text('issue_date').notNull(),
+  dueDate: text('due_date').notNull(),
+  status: text('status').notNull().default('draft'),
+  deliveryStatus: text('delivery_status').notNull().default('not_sent'),
+  approvedById: text('approved_by_id').default(''),
+  approvedByName: text('approved_by_name').default(''),
+  approvedAt: text('approved_at').default(''),
+  sentAt: text('sent_at').default(''),
+  recipientEmail: text('recipient_email').default(''),
+  reminderCount: integer('reminder_count').default(0),
+  lastRemindedAt: text('last_reminded_at').default(''),
+  createdById: text('created_by_id').default(''),
+  createdByName: text('created_by_name').default('Authorized Estimator'),
+  paymentsJson: jsonb('payments_json').default([]),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+// Invoice Line Items table
+export const invoiceLineItems = pgTable('invoice_line_items', {
+  id: text('id').primaryKey(),
+  invoiceId: text('invoice_id').notNull().references(() => invoices.id, { onDelete: 'cascade' }),
+  catalogueItemId: text('catalogue_item_id').default(''),
+  name: text('name').notNull(),
+  description: text('description').notNull().default(''),
+  quantity: doublePrecision('quantity').notNull().default(1),
+  unit: text('unit').notNull().default('unit'),
+  unitPrice: doublePrecision('unit_price').notNull().default(0),
+  taxRate: doublePrecision('tax_rate').notNull().default(0),
+  amount: doublePrecision('amount').notNull().default(0),
+  orderIndex: integer('order_index').default(0),
 });
 
 // Drizzle Relations
@@ -174,5 +258,16 @@ export const quoteRevisionsRelations = relations(quoteRevisions, ({ one }) => ({
   quote: one(quotes, {
     fields: [quoteRevisions.quoteId],
     references: [quotes.id],
+  }),
+}));
+
+export const invoicesRelations = relations(invoices, ({ many }) => ({
+  lineItems: many(invoiceLineItems),
+}));
+
+export const invoiceLineItemsRelations = relations(invoiceLineItems, ({ one }) => ({
+  invoice: one(invoices, {
+    fields: [invoiceLineItems.invoiceId],
+    references: [invoices.id],
   }),
 }));

@@ -15,10 +15,8 @@ import {
   BookOpen,
   Users,
   ShieldCheck,
-  TrendingUp,
-  Sparkles,
+  Receipt,
   Download,
-  Filter,
   CheckCheck,
   X,
   Zap,
@@ -27,15 +25,19 @@ import {
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
-  const { currentUser, business, quotes, customers, activities, showToast, setCommandPaletteOpen } = useApp();
+  const { currentUser, business, quotes, invoices, customers, activities, showToast, setCommandPaletteOpen } = useApp();
 
   const [tableFilter, setTableFilter] = useState<'all' | 'awaiting_approval' | 'draft' | 'sent' | 'accepted'>('all');
   const [isQuickActionsOpen, setIsQuickActionsOpen] = useState(false);
 
   const draftsCount = quotes.filter((q) => q.status === 'draft' || q.status === 'needs_info').length;
   const awaitingApproval = quotes.filter((q) => q.status === 'awaiting_approval');
-  const awaitingCount = awaitingApproval.length;
-  const sentCount = quotes.filter((q) => q.status === 'sent').length;
+  const awaitingInvoices = invoices.filter((i) => i.status === 'awaiting_approval');
+  const awaitingCount = awaitingApproval.length + awaitingInvoices.length;
+  const activeInvoicesCount = invoices.filter((i) => i.status !== 'void').length;
+  const outstandingBalance = invoices
+    .filter((i) => i.status !== 'void' && i.status !== 'paid')
+    .reduce((sum, i) => sum + (i.balanceDue || 0), 0);
   const acceptedCount = quotes.filter((q) => q.status === 'accepted').length;
 
   // Currency grouped total value of accepted quotations
@@ -132,8 +134,15 @@ export const DashboardPage: React.FC = () => {
 
         <div className="flex items-center gap-2 shrink-0">
           <Link
+            to="/app/invoices"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 rounded-lg text-xs font-medium shadow-2xs transition-all whitespace-nowrap"
+          >
+            <Receipt className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+            <span>Invoices</span>
+          </Link>
+          <Link
             to="/app/requests/new"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-neutral-100 dark:text-neutral-950 dark:hover:bg-white rounded-lg text-xs font-semibold shadow-2xs hover:shadow-xs transition-all"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-neutral-100 dark:text-neutral-950 dark:hover:bg-white rounded-lg text-xs font-semibold shadow-2xs hover:shadow-xs transition-all whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
             <span>New Quotation</span>
@@ -177,20 +186,22 @@ export const DashboardPage: React.FC = () => {
           </div>
         </button>
 
-        {/* Sent */}
+        {/* Invoices & Receivables */}
         <button
-          onClick={() => navigate('/app/quotes?status=sent')}
+          onClick={() => navigate('/app/invoices')}
           className="p-3 rounded-lg border border-neutral-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-left hover:border-neutral-300 dark:hover:border-neutral-700 transition-all group shadow-2xs"
         >
           <div className="flex items-center justify-between text-neutral-500 dark:text-neutral-400">
-            <span className="text-[11px] font-medium">Dispatched</span>
-            <Send className="w-3.5 h-3.5 text-neutral-400" />
+            <span className="text-[11px] font-medium">Invoices</span>
+            <Receipt className="w-3.5 h-3.5 text-neutral-400" />
           </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
+          <div className="mt-1 flex items-baseline justify-between gap-1">
             <span className="text-xl sm:text-2xl font-bold font-mono tracking-tight text-neutral-900 dark:text-neutral-100">
-              {sentCount}
+              {activeInvoicesCount}
             </span>
-            <span className="text-[11px] text-neutral-400">with clients</span>
+            <span className="text-[11px] font-mono font-medium text-neutral-500 truncate">
+              <CurrencyAmount amount={outstandingBalance} currency={invoices[0]?.currency || 'USD'} showCents={false} /> due
+            </span>
           </div>
         </button>
 
@@ -597,7 +608,26 @@ export const DashboardPage: React.FC = () => {
                   <p className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                     New Quotation Request
                   </p>
-                  <p className="text-[11px] text-neutral-500 truncate">Interpret client brief with AI</p>
+                  <p className="text-[11px] text-neutral-500 truncate">Match client brief to price book</p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsQuickActionsOpen(false);
+                  navigate('/app/invoices');
+                }}
+                className="w-full flex items-center gap-3 p-2.5 rounded-xl text-left hover:bg-neutral-50 dark:hover:bg-neutral-800/80 transition-colors group cursor-pointer"
+              >
+                <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <Receipt className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                    Create Smart Invoice
+                  </p>
+                  <p className="text-[11px] text-neutral-500 truncate">Draft from brief or convert quote</p>
                 </div>
               </button>
 
@@ -715,7 +745,7 @@ export const DashboardPage: React.FC = () => {
             {isQuickActionsOpen ? 'Close' : 'Quick Actions'}
           </span>
           {!isQuickActionsOpen && awaitingCount > 0 && (
-            <span className="w-2 h-2 rounded-full bg-amber-300 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-amber-300" />
           )}
         </button>
       </div>

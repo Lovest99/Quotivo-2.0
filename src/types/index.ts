@@ -164,7 +164,12 @@ export interface ActivityEvent {
     | 'customer_declined'
     | 'new_revision_created'
     | 'quote_exported'
-    | 'quote_archived';
+    | 'quote_archived'
+    | 'invoice_created'
+    | 'invoice_approved'
+    | 'invoice_sent'
+    | 'invoice_paid'
+    | 'document_shared';
   title: string;
   description: string;
   performedBy: string;
@@ -247,6 +252,7 @@ export interface Quote {
   };
   n8nQuoteId?: number | string;
   n8nStatus?: 'draft' | 'sent' | 'not_approved';
+  publicToken?: string;
   unmatchedItems?: Array<{
     item: string;
     unit?: string;
@@ -276,6 +282,7 @@ export interface BusinessSettings {
   address: Address;
   taxRegistrationNumber?: string;
   companyNumber?: string;
+  bankDetails?: string;
 }
 
 export interface QuoteDefaults {
@@ -326,3 +333,77 @@ export interface IntegrationStatus {
   lastSuccessfulEvent?: string;
   recentFailuresCount: number;
 }
+
+export type InvoiceStatus =
+  | 'draft'
+  | 'awaiting_approval'
+  | 'approved'
+  | 'sent'
+  | 'partially_paid'
+  | 'paid'
+  | 'overdue'
+  | 'void';
+
+export interface InvoiceLineItem {
+  id: string;
+  catalogueItemId?: string;
+  name: string;
+  description: string;
+  quantity: number;
+  unit: string;
+  unitPrice: number;
+  taxRate: number;
+  amount: number;
+}
+
+export interface InvoicePaymentRecord {
+  id: string;
+  amount: number;
+  method: 'bank_transfer' | 'card' | 'check' | 'cash' | 'ach';
+  reference?: string;
+  paidAt: string;
+  recordedAt?: string;
+  recordedBy: string;
+  note?: string;
+}
+
+export interface Invoice {
+  id: string;
+  invoiceNumber: string; // e.g. "INV-2027-0201"
+  publicToken?: string;
+  quoteId?: string;
+  quoteNumber?: string;
+  customerId: string;
+  title: string;
+  summary?: string;
+  billingType: 'full' | 'deposit' | 'milestone' | 'final';
+  currency: string;
+  status: InvoiceStatus;
+  deliveryStatus: DeliveryStatus;
+  issueDate: string;
+  dueDate: string;
+  paymentTerms: string;
+  bankDetails?: string;
+  notes?: string;
+  lineItems: InvoiceLineItem[];
+  subtotal: number;
+  discountTotal?: number;
+  taxRate: number;
+  taxTotal: number;
+  grandTotal: number;
+  amountPaid: number;
+  balanceDue: number;
+  payments: InvoicePaymentRecord[];
+  approvedById?: string;
+  approvedByName?: string;
+  approvedAt?: string;
+  sentAt?: string;
+  recipientEmail?: string;
+  reminderCount?: number;
+  lastRemindedAt?: string;
+  createdById: string;
+  createdByName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+

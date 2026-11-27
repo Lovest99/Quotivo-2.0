@@ -67,7 +67,7 @@ export const PricingPage: React.FC = () => {
             </span>
             <span className="text-xs text-neutral-400">· Active: {currentPlan.toUpperCase()}</span>
           </div>
-          <h1 className="text-xl sm:text-3xl font-bold tracking-tight bg-gradient-to-r from-neutral-900 via-neutral-800 to-neutral-700 dark:from-white dark:via-neutral-100 dark:to-neutral-300 bg-clip-text text-transparent mt-1">
+          <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100 mt-1">
             Subscription Plans & Quota
           </h1>
           <p className="text-xs text-neutral-500 mt-0.5">

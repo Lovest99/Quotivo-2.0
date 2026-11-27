@@ -13,7 +13,7 @@ export const AccessDeniedPage: React.FC = () => {
           Access Denied
         </h1>
         <p className="text-xs text-neutral-500 leading-relaxed">
-          Your current active role does not have authorization to perform this action. You can switch to Owner or Approver in the top demo banner.
+          Your current active role does not have authorization to perform this action. Switch to an Owner or Approver profile in the top role switcher to proceed.
         </p>
         <div className="pt-2">
           <Link

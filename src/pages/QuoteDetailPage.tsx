@@ -9,33 +9,48 @@ import { QuoteDocument } from '../components/quote/QuoteDocument';
 import { ActivityTimeline } from '../components/quote/ActivityTimeline';
 import { VersionList } from '../components/quote/VersionList';
 import { SendQuoteModal } from '../components/quote/SendQuoteModal';
+import { ShareDocumentModal } from '../components/ui/ShareDocumentModal';
+import { quoteAdapter } from '../services/quoteAdapter';
 import { formatDate, formatDateTime } from '../utils/formatters';
 import {
   ArrowLeft,
   Edit,
-  Eye,
   Send,
   CheckCircle2,
   XCircle,
-  FileText,
-  History,
   CheckSquare,
-  Clock,
   Mail,
-  User,
-  ShieldCheck,
   Download,
   ChevronDown,
+  Share2,
+  Receipt,
+  Loader2,
+  Trash2,
+  ExternalLink,
 } from 'lucide-react';
 
 export const QuoteDetailPage: React.FC = () => {
   const { quoteId } = useParams<{ quoteId: string }>();
   const navigate = useNavigate();
-  const { currentUser, customers, business, templates, activities, showToast, refreshQuotes } = useApp();
+  const {
+    currentUser,
+    customers,
+    business,
+    templates,
+    activities,
+    showToast,
+    refreshQuotes,
+    deleteQuote,
+    createInvoiceFromQuote,
+    approveAndAutoSendQuote,
+  } = useApp();
 
   const [quote, setQuote] = useState<Quote | null>(null);
   const [activeTab, setActiveTab] = useState<'overview' | 'document' | 'activity' | 'versions' | 'delivery'>('overview');
   const [isSendModalOpen, setIsSendModalOpen] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [isApproving, setIsApproving] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   // Manual Customer Response Recording State
   const [isRecordingResponse, setIsRecordingResponse] = useState(false);
@@ -65,6 +80,36 @@ export const QuoteDetailPage: React.FC = () => {
   const isApproved = quote.status === 'approved';
   const isAwaiting = quote.status === 'awaiting_approval';
 
+  const handleConvertToInvoice = () => {
+    const inv = createInvoiceFromQuote(quote, 'full');
+    showToast(`Created Invoice ${inv.invoiceNumber} from ${quote.quoteNumber}`, 'success');
+    navigate(`/app/invoices/${inv.id}`);
+  };
+
+  const handleQuickApproveAndAutoEmail = async () => {
+    if (!canApprove) {
+      showToast('Only Owners and Approvers can approve quotations', 'error');
+      return;
+    }
+    setIsApproving(true);
+    try {
+      const res = await approveAndAutoSendQuote(quote);
+      if (res.success && res.quote) {
+        setQuote(res.quote);
+        showToast(
+          res.emailSent
+            ? `Quotation ${quote.quoteNumber} approved & automatically emailed to ${customer?.email || 'client'}`
+            : `Quotation ${quote.quoteNumber} approved`,
+          'success'
+        );
+      } else {
+        showToast(res.error || 'Approval failed', 'error');
+      }
+    } finally {
+      setIsApproving(false);
+    }
+  };
+
   const handleRecordResponse = (e: React.FormEvent) => {
     e.preventDefault();
     const updated = StorageService.recordCustomerResponse(
@@ -78,7 +123,7 @@ export const QuoteDetailPage: React.FC = () => {
       refreshQuotes();
       setIsRecordingResponse(false);
       setResponseNote('');
-      showToast(`Customer response manually recorded as ${responseStatus.toUpperCase()}`, 'success');
+      showToast(`Customer response recorded as ${responseStatus.toUpperCase()}`, 'success');
     }
   };
 
@@ -101,14 +146,14 @@ export const QuoteDetailPage: React.FC = () => {
               {quote.quoteNumber}
             </span>
             <QuoteStatusBadge status={quote.status} />
-            <span className="font-mono text-[10px] sm:text-xs font-semibold px-1 sm:px-1.5 py-0.2 sm:py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 shrink-0">
+            <span className="hidden xs:inline-block font-mono text-[10px] sm:text-xs font-semibold px-1 sm:px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 shrink-0">
               Rev {quote.currentRevision}
             </span>
           </div>
 
           {/* Right: Mobile View Selector (< sm) + Actions */}
           <div className="flex items-center gap-1.5 shrink-0">
-            {/* Mobile View Selector: Compact inline dropdown */}
+            {/* Mobile View Selector */}
             <div className="sm:hidden relative">
               <select
                 value={activeTab}
@@ -125,9 +170,29 @@ export const QuoteDetailPage: React.FC = () => {
               <ChevronDown className="w-3 h-3 text-neutral-400 absolute right-1.5 top-2 pointer-events-none" />
             </div>
 
+            <button
+              type="button"
+              onClick={() => setIsShareModalOpen(true)}
+              className="inline-flex items-center gap-1 px-2 py-1 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 rounded-md text-xs font-medium shadow-2xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              title="Share via WhatsApp, LinkedIn, or Email"
+            >
+              <Share2 className="w-3 h-3 text-blue-600 dark:text-blue-400" />
+              <span className="hidden md:inline">Share</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleConvertToInvoice}
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 rounded-md text-xs font-medium shadow-2xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              title="Convert this quotation into a commercial invoice"
+            >
+              <Receipt className="w-3 h-3 text-neutral-500" />
+              <span className="hidden lg:inline">Invoice</span>
+            </button>
+
             <Link
               to={`/app/quotes/${quote.id}/edit`}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 rounded-md text-xs font-semibold hover:bg-neutral-800 dark:hover:bg-white shadow-2xs transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 rounded-md text-xs font-semibold hover:bg-neutral-800 dark:hover:bg-white shadow-2xs transition-colors whitespace-nowrap shrink-0"
             >
               <Edit className="w-3 h-3" />
               <span>Edit</span>
@@ -135,17 +200,17 @@ export const QuoteDetailPage: React.FC = () => {
 
             <Link
               to={`/app/quotes/${quote.id}/preview`}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 rounded-md text-xs font-medium shadow-2xs transition-colors"
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 rounded-md text-xs font-medium shadow-2xs transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="w-3 h-3" />
-              <span className="hidden xs:inline">PDF</span>
+              <span>PDF</span>
             </Link>
 
             {isApproved && (
               <button
                 type="button"
                 onClick={() => setIsSendModalOpen(true)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-xs font-semibold shadow-2xs cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-xs font-semibold shadow-2xs cursor-pointer transition-colors whitespace-nowrap shrink-0"
               >
                 <Send className="w-3 h-3" />
                 <span className="hidden sm:inline">Send</span>
@@ -153,13 +218,41 @@ export const QuoteDetailPage: React.FC = () => {
             )}
 
             {isAwaiting && canApprove && (
-              <Link
-                to={`/app/quotes/${quote.id}/edit`}
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-semibold shadow-2xs transition-colors"
+              <button
+                type="button"
+                disabled={isApproving}
+                onClick={handleQuickApproveAndAutoEmail}
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-md text-xs font-semibold shadow-2xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <CheckSquare className="w-3 h-3" />
-                <span className="hidden sm:inline">Sign Off</span>
+                {isApproving ? (
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                ) : (
+                  <CheckSquare className="w-3 h-3" />
+                )}
+                <span className="hidden sm:inline">Approve & Email</span>
+              </button>
+            )}
+
+            {quote.publicToken && (
+              <Link
+                to={`/p/quote/${quote.publicToken}`}
+                target="_blank"
+                className="hidden lg:inline-flex items-center p-1.5 text-neutral-400 hover:text-blue-600 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors shrink-0"
+                title="Open Public Client Portal"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
               </Link>
+            )}
+
+            {canApprove && (
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteOpen(true)}
+                className="inline-flex items-center p-1.5 text-neutral-400 hover:text-rose-600 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors shrink-0 cursor-pointer"
+                title="Delete quotation"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
             )}
           </div>
         </div>
@@ -193,6 +286,14 @@ export const QuoteDetailPage: React.FC = () => {
         <p className="text-xs text-neutral-500 truncate max-w-xl">
           {quote.title} · Client: <strong className="text-neutral-800 dark:text-neutral-200">{customer?.name}</strong>
         </p>
+        <button
+          type="button"
+          onClick={handleConvertToInvoice}
+          className="sm:hidden inline-flex items-center gap-1.5 self-start text-xs font-semibold text-blue-600 dark:text-blue-400"
+        >
+          <Receipt className="w-3.5 h-3.5" />
+          <span>Convert to Invoice &rarr;</span>
+        </button>
       </div>
 
       {/* TAB 1: OVERVIEW */}
@@ -505,7 +606,7 @@ export const QuoteDetailPage: React.FC = () => {
                   </p>
 
                   <p className="text-[11px] text-neutral-500">
-                    Dispatched on {formatDateTime(del.sentAt)} (Simulated in demo mode)
+                    Dispatched on {formatDateTime(del.sentAt)}
                   </p>
 
                   {del.failureReason && (
@@ -538,6 +639,77 @@ export const QuoteDetailPage: React.FC = () => {
           }}
         />
       )}
+
+      {/* Delete Quote Confirmation Modal */}
+      {confirmDeleteOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl shadow-xl max-w-sm w-full p-5 space-y-4 text-xs">
+            <h3 className="text-sm font-bold text-neutral-900 dark:text-neutral-100">
+              Delete Quotation {quote.quoteNumber}?
+            </h3>
+            <p className="text-neutral-600 dark:text-neutral-400">
+              This permanently removes this quotation and all revision snapshots from Cloud SQL.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteOpen(false)}
+                className="px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 font-medium cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await deleteQuote(quote.id);
+                  navigate('/app/quotes');
+                }}
+                className="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer"
+              >
+                Delete Permanently
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Multi-Channel Share Modal (WhatsApp, LinkedIn, Email) */}
+      <ShareDocumentModal
+        isOpen={isShareModalOpen}
+        onClose={() => setIsShareModalOpen(false)}
+        document={{
+          id: quote.id,
+          publicToken: quote.publicToken,
+          type: 'quotation',
+          number: quote.quoteNumber,
+          title: quote.title,
+          grandTotal: quote.grandTotal,
+          currency: quote.currency,
+          dateLabel: 'Valid Until',
+          dateValue: formatDate(quote.validUntil),
+          status: quote.status,
+          summary: quote.scopeSummary,
+        }}
+        customer={customer}
+        business={business}
+        onDirectEmailSend={async (payload) => {
+          const res = await quoteAdapter.sendApprovedQuotation(
+            {
+              quoteId: quote.id,
+              revisionNumber: quote.currentRevision,
+              recipientEmail: payload.recipientEmail,
+              subject: payload.subject,
+              message: payload.message,
+              idempotencyKey: `share_email_${quote.id}_${Date.now()}`,
+            },
+            currentUser
+          );
+          const reloaded = StorageService.getQuoteById(quote.id);
+          if (reloaded) setQuote(reloaded);
+          refreshQuotes();
+          return res.status === 'delivered';
+        }}
+      />
     </div>
   );
 };

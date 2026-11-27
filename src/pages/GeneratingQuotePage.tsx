@@ -3,14 +3,11 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { quoteAdapter, GenerationJobStatusResponse } from '../services/quoteAdapter';
 import { useApp } from '../context/AppContext';
 import {
-  Sparkles,
+  Calculator,
   CheckCircle2,
   Clock,
   AlertTriangle,
-  RotateCcw,
-  ArrowRight,
   Loader2,
-  FileText,
 } from 'lucide-react';
 
 export const GeneratingQuotePage: React.FC = () => {
@@ -20,7 +17,6 @@ export const GeneratingQuotePage: React.FC = () => {
 
   const [jobStatus, setJobStatus] = useState<GenerationJobStatusResponse | null>(null);
   const [hasTimedOut, setHasTimedOut] = useState(false);
-  const [isBackgrounded, setIsBackgrounded] = useState(false);
 
   useEffect(() => {
     if (!requestId) return;
@@ -47,10 +43,9 @@ export const GeneratingQuotePage: React.FC = () => {
           refreshQuotes();
           refreshActivities();
 
-          // Smooth transition to quote editor after brief confirmation
           setTimeout(() => {
             if (isMounted) {
-              showToast('Quotation draft ready for human review', 'success');
+              showToast('Quotation draft ready for review', 'success');
               navigate(`/app/quotes/${response.quoteId}/edit`);
             }
           }, 600);
@@ -84,15 +79,15 @@ export const GeneratingQuotePage: React.FC = () => {
   return (
     <div className="min-h-[75vh] flex items-center justify-center p-4">
       <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 sm:p-8 max-w-lg w-full shadow-lg space-y-6 text-center animate-in zoom-in-95 duration-200">
-        {/* Animated Icon */}
-        <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-900/60 mx-auto flex items-center justify-center text-blue-600 dark:text-blue-400">
-          <Sparkles className="w-6 h-6 animate-pulse" />
+        {/* Executive Processing Icon */}
+        <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-900/60 mx-auto flex items-center justify-center text-blue-600 dark:text-blue-400">
+          <Calculator className="w-5 h-5" />
         </div>
 
         <div>
           <h2 className="text-lg font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
             {jobStatus?.status === 'completed'
-              ? 'Quotation Draft Created!'
+              ? 'Quotation Draft Created'
               : jobStatus?.status === 'failed'
               ? 'Generation Encountered an Issue'
               : 'Generating Quotation Draft'}
@@ -162,7 +157,6 @@ export const GeneratingQuotePage: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                setIsBackgrounded(true);
                 showToast('Generation continuing in background. Check your quotes list.', 'info');
                 navigate('/app/quotes');
               }}
@@ -177,7 +171,7 @@ export const GeneratingQuotePage: React.FC = () => {
                 <span>Operation taking longer than usual</span>
               </div>
               <p className="text-[11px] leading-relaxed">
-                The mock generator or n8n workflow webhook is still processing. You can safely return to the dashboard or retry without creating duplicates.
+                The estimating workflow is still processing your scope. You can safely return to your quotes list or retry checking status without creating duplicates.
               </p>
               <div className="flex items-center gap-2 pt-1">
                 <Link

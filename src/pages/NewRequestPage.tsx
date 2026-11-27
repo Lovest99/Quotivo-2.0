@@ -15,10 +15,9 @@ import {
   UploadCloud,
   FileText,
   X,
-  Sparkles,
-  AlertCircle,
+  Calculator,
+  FileCheck2,
   HelpCircle,
-  Loader2,
 } from 'lucide-react';
 
 export const NewRequestPage: React.FC = () => {
@@ -165,7 +164,7 @@ export const NewRequestPage: React.FC = () => {
       type: 'application/pdf',
     };
     setAttachments([...attachments, newAtt]);
-    showToast('Attachment uploaded (Simulated file storage)', 'info');
+    showToast('Attachment added to request brief', 'info');
   };
 
   const handleRemoveAttachment = (id: string) => {
@@ -239,7 +238,7 @@ export const NewRequestPage: React.FC = () => {
             { num: 1, title: 'Customer', icon: User },
             { num: 2, title: 'Request Text', icon: MessageSquare },
             { num: 3, title: 'Price Context', icon: BookOpen },
-            { num: 4, title: 'Review & Run', icon: Sparkles },
+            { num: 4, title: 'Review & Run', icon: FileCheck2 },
           ].map((s) => {
             const Icon = s.icon;
             const isActive = step === s.num;
@@ -509,8 +508,8 @@ export const NewRequestPage: React.FC = () => {
             {/* Quick Demo Scope Fillers */}
             <div className="p-3 rounded-lg bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-900/40 space-y-1.5">
               <span className="text-[10px] uppercase font-bold text-blue-700 dark:text-blue-400 tracking-wider flex items-center gap-1">
-                <Sparkles className="w-3 h-3" />
-                <span>Auto-Fill Sample Commercial Scope</span>
+                <FileCheck2 className="w-3 h-3" />
+                <span>Sample Commercial Scopes</span>
               </span>
               <div className="flex flex-wrap gap-1.5">
                 <button
@@ -544,8 +543,8 @@ export const NewRequestPage: React.FC = () => {
                   }}
                   className="px-2.5 py-1 rounded-md bg-blue-600 text-white text-[11px] font-semibold hover:bg-blue-700 transition-colors shadow-2xs flex items-center gap-1"
                 >
-                  <Sparkles className="w-3 h-3 text-blue-200" />
-                  <span>n8n Test: AC Install (PKR / Lahore)</span>
+                  <Calculator className="w-3 h-3 text-blue-200" />
+                  <span>AC Install (PKR / Lahore)</span>
                 </button>
                 <button
                   type="button"
@@ -846,7 +845,7 @@ export const NewRequestPage: React.FC = () => {
               onClick={handleGenerateQuote}
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors"
             >
-              <Sparkles className="w-4 h-4" />
+              <Calculator className="w-4 h-4" />
               <span>Generate Quotation Draft</span>
             </button>
           </div>

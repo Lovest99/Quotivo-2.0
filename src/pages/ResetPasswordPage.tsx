@@ -1,19 +1,26 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { confirmPasswordReset } from 'firebase/auth';
+import { auth } from '../lib/firebase';
 import { useApp } from '../context/AppContext';
 import { BrandLogo } from '../components/ui/BrandLogo';
-import { CheckCircle2, Lock } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 
 export const ResetPasswordPage: React.FC = () => {
-  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { showToast } = useApp();
 
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
 
-  const handleReset = (e: React.FormEvent) => {
+  const oobCode = searchParams.get('oobCode') || searchParams.get('token') || '';
+
+  const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMessage('');
     if (password !== confirmPassword) {
       showToast('Passwords do not match', 'warning');
       return;
@@ -22,9 +29,21 @@ export const ResetPasswordPage: React.FC = () => {
       showToast('Password must be at least 6 characters', 'warning');
       return;
     }
+    if (!oobCode) {
+      setErrorMessage('Missing or expired password reset code. Please request a new reset email.');
+      return;
+    }
 
-    setIsSuccess(true);
-    showToast('Password successfully updated!', 'success');
+    setIsLoading(true);
+    try {
+      await confirmPasswordReset(auth, oobCode, password);
+      setIsSuccess(true);
+      showToast('Password successfully updated', 'success');
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Reset link is invalid or expired.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -49,9 +68,10 @@ export const ResetPasswordPage: React.FC = () => {
                 <input
                   type="password"
                   required
+                  minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 rounded-lg bg-neutral-50 dark:bg-neutral-800 text-xs"
+                  className="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 rounded-lg bg-neutral-50 dark:bg-neutral-800 text-xs text-neutral-900 dark:text-neutral-100"
                 />
               </div>
 
@@ -62,17 +82,25 @@ export const ResetPasswordPage: React.FC = () => {
                 <input
                   type="password"
                   required
+                  minLength={6}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 rounded-lg bg-neutral-50 dark:bg-neutral-800 text-xs"
+                  className="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 rounded-lg bg-neutral-50 dark:bg-neutral-800 text-xs text-neutral-900 dark:text-neutral-100"
                 />
               </div>
 
+              {errorMessage && (
+                <p className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-[11px]">
+                  {errorMessage}
+                </p>
+              )}
+
               <button
                 type="submit"
-                className="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold shadow-xs transition-colors"
+                disabled={isLoading}
+                className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg font-semibold shadow-xs transition-colors cursor-pointer"
               >
-                Update Password
+                {isLoading ? 'Updating Password...' : 'Update Password'}
               </button>
             </form>
           ) : (

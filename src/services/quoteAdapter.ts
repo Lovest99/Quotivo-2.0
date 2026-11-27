@@ -296,74 +296,127 @@ export class N8nIntegratedQuoteAdapter implements IQuoteServiceAdapter {
         });
       }
     } else {
-      // Deterministic fallback matching from catalogue
-      const lower = payload.requestText.toLowerCase();
-
-      // Check if requested items explicitly passed
-      if (
-        payload.selectedCatalogueItemIds &&
-        payload.selectedCatalogueItemIds.length > 0
-      ) {
-        payload.selectedCatalogueItemIds.forEach((id, idx) => {
-          const cat = catalogue.find((c) => c.id === id);
-          if (cat) {
-            proposedItems.push({
-              id: `gen_li_${Date.now()}_${idx}`,
-              catalogueItemId: cat.id,
-              name: cat.name,
-              description: cat.description,
-              quantity: payload.knownQuantities?.[id] || 1,
-              unit: cat.unit,
-              unitPrice: cat.unitPrice,
-              taxRate: defaults.defaultTaxRate,
-              taxCategory: cat.taxCategory,
-              isCustom: false,
-              isAssumedQuantity: !payload.knownQuantities?.[id],
-            });
-          }
-        });
-      } else {
-        // Keyword heuristic matching
-        const matchedCats = catalogue.filter((c) => {
-          const nameWords = c.name.toLowerCase().split(' ');
-          return nameWords.some((w) => w.length > 3 && lower.includes(w));
-        });
-
-        if (matchedCats.length > 0) {
-          matchedCats.forEach((c, idx) => {
-            proposedItems.push({
-              id: `gen_li_${Date.now()}_${idx}`,
-              catalogueItemId: c.id,
+      // Try Gemini 3.8 Flash server-side scope analysis before deterministic fallback
+      let geminiHandled = false;
+      try {
+        const aiRes = await fetch('/api/ai/analyze-scope', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            requestText: payload.requestText,
+            catalogueItems: catalogue.map((c) => ({
+              id: c.id,
+              code: c.code,
               name: c.name,
               description: c.description,
-              quantity: idx === 0 ? 2 : 1,
               unit: c.unit,
               unitPrice: c.unitPrice,
-              taxRate: defaults.defaultTaxRate,
-              taxCategory: c.taxCategory,
-              isCustom: false,
-              isAssumedQuantity: true,
+            })),
+            customerName: payload.customerDetails.name,
+            currency: payload.currency || defaults.currency,
+          }),
+        });
+        if (aiRes.ok) {
+          const aiData = await aiRes.json();
+          if (aiData && Array.isArray(aiData.lineItems) && aiData.lineItems.length > 0) {
+            aiData.lineItems.forEach((li: any, idx: number) => {
+              const matchedCat = catalogue.find(
+                (c) => c.id === li.catalogueItemId || c.name.toLowerCase() === (li.name || '').toLowerCase()
+              );
+              proposedItems.push({
+                id: `ai_li_${Date.now()}_${idx}`,
+                catalogueItemId: matchedCat?.id,
+                name: li.name || matchedCat?.name || 'Trade Item',
+                description: li.description || matchedCat?.description || '',
+                quantity: Number(li.quantity) || 1,
+                unit: li.unit || matchedCat?.unit || 'each',
+                unitPrice: Number(li.unitPrice) || matchedCat?.unitPrice || 0,
+                taxRate: defaults.defaultTaxRate,
+                taxCategory: matchedCat?.taxCategory || 'standard',
+                isCustom: !matchedCat,
+                isPriceRequired: (Number(li.unitPrice) || matchedCat?.unitPrice || 0) === 0,
+                isAssumedQuantity: Boolean(li.isAssumedQuantity),
+              });
             });
-            assumptions.push(`Matched catalogue item "${c.name}" based on request keywords.`);
+            if (Array.isArray(aiData.assumptions)) assumptions.push(...aiData.assumptions);
+            if (Array.isArray(aiData.missingFields)) missingFields.push(...aiData.missingFields);
+            geminiHandled = true;
+          }
+        }
+      } catch (aiErr) {
+        console.warn('Gemini scope analyzer fallback:', aiErr);
+      }
+
+      if (!geminiHandled) {
+        // Deterministic fallback matching from catalogue
+        const lower = payload.requestText.toLowerCase();
+
+        // Check if requested items explicitly passed
+        if (
+          payload.selectedCatalogueItemIds &&
+          payload.selectedCatalogueItemIds.length > 0
+        ) {
+          payload.selectedCatalogueItemIds.forEach((id, idx) => {
+            const cat = catalogue.find((c) => c.id === id);
+            if (cat) {
+              proposedItems.push({
+                id: `gen_li_${Date.now()}_${idx}`,
+                catalogueItemId: cat.id,
+                name: cat.name,
+                description: cat.description,
+                quantity: payload.knownQuantities?.[id] || 1,
+                unit: cat.unit,
+                unitPrice: cat.unitPrice,
+                taxRate: defaults.defaultTaxRate,
+                taxCategory: cat.taxCategory,
+                isCustom: false,
+                isAssumedQuantity: !payload.knownQuantities?.[id],
+              });
+            }
           });
         } else {
-          // Default catalogue items
-          const firstTwo = catalogue.slice(0, 2);
-          firstTwo.forEach((c, idx) => {
-            proposedItems.push({
-              id: `gen_li_${Date.now()}_${idx}`,
-              catalogueItemId: c.id,
-              name: c.name,
-              description: c.description,
-              quantity: 1,
-              unit: c.unit,
-              unitPrice: c.unitPrice,
-              taxRate: defaults.defaultTaxRate,
-              taxCategory: c.taxCategory,
-              isCustom: false,
-              isAssumedQuantity: true,
-            });
+          // Keyword heuristic matching
+          const matchedCats = catalogue.filter((c) => {
+            const nameWords = c.name.toLowerCase().split(' ');
+            return nameWords.some((w) => w.length > 3 && lower.includes(w));
           });
+
+          if (matchedCats.length > 0) {
+            matchedCats.forEach((c, idx) => {
+              proposedItems.push({
+                id: `gen_li_${Date.now()}_${idx}`,
+                catalogueItemId: c.id,
+                name: c.name,
+                description: c.description,
+                quantity: idx === 0 ? 2 : 1,
+                unit: c.unit,
+                unitPrice: c.unitPrice,
+                taxRate: defaults.defaultTaxRate,
+                taxCategory: c.taxCategory,
+                isCustom: false,
+                isAssumedQuantity: true,
+              });
+              assumptions.push(`Matched catalogue item "${c.name}" based on request keywords.`);
+            });
+          } else {
+            // Default catalogue items
+            const firstTwo = catalogue.slice(0, 2);
+            firstTwo.forEach((c, idx) => {
+              proposedItems.push({
+                id: `gen_li_${Date.now()}_${idx}`,
+                catalogueItemId: c.id,
+                name: c.name,
+                description: c.description,
+                quantity: 1,
+                unit: c.unit,
+                unitPrice: c.unitPrice,
+                taxRate: defaults.defaultTaxRate,
+                taxCategory: c.taxCategory,
+                isCustom: false,
+                isAssumedQuantity: true,
+              });
+            });
+          }
         }
       }
     }
@@ -497,16 +550,26 @@ export class N8nIntegratedQuoteAdapter implements IQuoteServiceAdapter {
       };
     }
 
-    // Call backend n8n approve-and-send endpoint
+    // Call backend approve-and-send endpoint (n8n + Resend fallback)
     let n8nResponse: any = null;
     let isRealDelivery = false;
+    let failureReason: string | undefined;
 
     try {
+      const { getAuthHeaders } = await import('./api');
+      const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
       const resp = await fetch('/api/n8n/approve-and-send', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           quote_id: quote.n8nQuoteId || 1,
+          local_quote_id: quote.id,
+          quote_number: quote.quoteNumber,
+          recipient_email: payload.recipientEmail,
+          subject: payload.subject,
+          message: payload.message,
+          grand_total: quote.grandTotal,
+          currency: quote.currency,
           approved: true,
           tax_rate: quote.taxTotal > 0 ? (StorageService.getQuoteDefaults().defaultTaxRate || 0) : 0,
           notes: payload.message || 'Thank you for choosing us.',
@@ -519,17 +582,19 @@ export class N8nIntegratedQuoteAdapter implements IQuoteServiceAdapter {
         }),
       });
 
-      if (resp.ok) {
-        n8nResponse = await resp.json();
+      const respJson = await resp.json().catch(() => null);
+      if (resp.ok && respJson?.deliveryStatus === 'delivered') {
+        n8nResponse = respJson;
         isRealDelivery = true;
       } else {
-        console.warn('n8n approve endpoint returned status:', resp.status);
+        failureReason = respJson?.error || `Email gateway returned HTTP ${resp.status}`;
       }
-    } catch (err) {
-      console.warn('Backend call to /api/n8n/approve-and-send failed, falling back:', err);
+    } catch (err: any) {
+      failureReason = err?.message || 'Unable to reach backend email dispatcher';
     }
 
-    // Record delivery in persistent storage
+    const finalDeliveryStatus: DeliveryStatus = isRealDelivery ? 'delivered' : 'failed';
+
     const deliveryRecord = StorageService.recordDelivery(quote.id, {
       quoteId: quote.id,
       revisionNumber: payload.revisionNumber,
@@ -537,34 +602,51 @@ export class N8nIntegratedQuoteAdapter implements IQuoteServiceAdapter {
       ccEmail: payload.ccEmail,
       subject: payload.subject,
       message: payload.message,
-      status: 'delivered',
+      status: finalDeliveryStatus,
       sentAt: new Date().toISOString(),
-      deliveredAt: new Date().toISOString(),
+      deliveredAt: isRealDelivery ? new Date().toISOString() : undefined,
+      failureReason,
       sentBy: user.id,
       providerMessageId: isRealDelivery
-        ? `n8n_gmail_quote_${quote.n8nQuoteId || 1}_${Date.now()}`
-        : `sim_${Date.now()}`,
-      isSimulated: !isRealDelivery,
+        ? `${n8nResponse?.provider || 'email'}_quote_${quote.quoteNumber}_${Date.now()}`
+        : undefined,
+      isSimulated: false,
     });
 
-    // Update quote status
-    quote.status = 'sent';
-    quote.deliveryStatus = 'delivered';
-    quote.n8nStatus = 'sent';
+    if (isRealDelivery) {
+      quote.status = 'sent';
+      quote.deliveryStatus = 'delivered';
+      quote.n8nStatus = 'sent';
+    } else {
+      quote.deliveryStatus = 'failed';
+    }
     StorageService.saveQuote(quote);
 
     return {
       deliveryId: deliveryRecord.id,
-      status: 'delivered',
+      status: finalDeliveryStatus,
       sentAt: deliveryRecord.sentAt,
       providerMessageId: deliveryRecord.providerMessageId,
-      isSimulated: !isRealDelivery,
+      isSimulated: false,
       n8nResponse,
+      error: failureReason,
     };
   }
 
   async rewriteDescription(description: string, instruction: string): Promise<string> {
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    try {
+      const res = await fetch('/api/ai/rewrite-description', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ description, instruction }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.description) return data.description;
+      }
+    } catch (err) {
+      console.warn('AI rewrite fallback:', err);
+    }
     if (
       instruction.toLowerCase().includes('formal') ||
       instruction.toLowerCase().includes('professional')
@@ -584,7 +666,24 @@ export class N8nIntegratedQuoteAdapter implements IQuoteServiceAdapter {
     scope: string,
     _catalogueItems: CatalogueItem[]
   ): Promise<{ clarifiedScope: string; suggestions: string[] }> {
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    try {
+      const res = await fetch('/api/ai/clarify-scope', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scope }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.clarifiedScope) {
+          return {
+            clarifiedScope: data.clarifiedScope,
+            suggestions: Array.isArray(data.suggestions) ? data.suggestions : [],
+          };
+        }
+      }
+    } catch (err) {
+      console.warn('AI scope clarify fallback:', err);
+    }
     return {
       clarifiedScope: `${scope} Works to be executed under continuous supervision with environmental and safety controls in place.`,
       suggestions: [

@@ -4,6 +4,7 @@ import { useApp } from '../../context/AppContext';
 import {
   Search,
   FileSpreadsheet,
+  Receipt,
   Users,
   BookOpen,
   ArrowRight,
@@ -16,7 +17,8 @@ import { formatCurrency } from '../../utils/formatters';
 
 export const CommandPalette: React.FC = () => {
   const navigate = useNavigate();
-  const { isCommandPaletteOpen, setCommandPaletteOpen, quotes, customers, catalogue } = useApp();
+  const { isCommandPaletteOpen, setCommandPaletteOpen, quotes, invoices, customers, catalogue } =
+    useApp();
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -32,7 +34,6 @@ export const CommandPalette: React.FC = () => {
 
   const q = query.toLowerCase().trim();
 
-  // Filtered results
   const matchingQuotes = q
     ? quotes
         .filter(
@@ -43,6 +44,18 @@ export const CommandPalette: React.FC = () => {
         )
         .slice(0, 4)
     : quotes.slice(0, 3);
+
+  const matchingInvoices = q
+    ? invoices
+        .filter(
+          (inv) =>
+            inv.invoiceNumber.toLowerCase().includes(q) ||
+            inv.title.toLowerCase().includes(q) ||
+            (inv.quoteNumber || '').toLowerCase().includes(q) ||
+            customers.find((c) => c.id === inv.customerId)?.name.toLowerCase().includes(q)
+        )
+        .slice(0, 4)
+    : invoices.slice(0, 3);
 
   const matchingCustomers = q
     ? customers
@@ -90,7 +103,7 @@ export const CommandPalette: React.FC = () => {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Type a command, quote #, customer, or catalogue service..."
+            placeholder="Search quotes, invoices, customers, or catalogue services..."
             className="w-full text-sm bg-transparent outline-hidden text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400"
           />
           {query && (
@@ -116,7 +129,7 @@ export const CommandPalette: React.FC = () => {
             <div className="space-y-0.5">
               <button
                 onClick={() => handleSelect('/app/requests/new')}
-                className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-left transition-colors"
+                className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-left transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-2.5">
                   <div className="w-6 h-6 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-600 flex items-center justify-center">
@@ -131,8 +144,24 @@ export const CommandPalette: React.FC = () => {
               </button>
 
               <button
+                onClick={() => handleSelect('/app/invoices')}
+                className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-left transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className="w-6 h-6 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 flex items-center justify-center">
+                    <Receipt className="w-3.5 h-3.5" />
+                  </div>
+                  <div>
+                    <span className="font-medium">Invoices & Smart Billing</span>
+                    <span className="text-[11px] text-neutral-500 ml-2">Draft or convert invoices</span>
+                  </div>
+                </div>
+                <ArrowRight className="w-3.5 h-3.5 text-neutral-400" />
+              </button>
+
+              <button
                 onClick={() => handleSelect('/app/approvals')}
-                className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-left transition-colors"
+                className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-left transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-2.5">
                   <div className="w-6 h-6 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 flex items-center justify-center">
@@ -145,18 +174,55 @@ export const CommandPalette: React.FC = () => {
 
               <button
                 onClick={() => handleSelect('/app/settings/integrations')}
-                className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-left transition-colors"
+                className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-left transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-2.5">
                   <div className="w-6 h-6 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 flex items-center justify-center">
                     <Settings className="w-3.5 h-3.5" />
                   </div>
-                  <span className="font-medium">n8n Automation Settings</span>
+                  <span className="font-medium">Automation & Email Settings</span>
                 </div>
                 <ArrowRight className="w-3.5 h-3.5 text-neutral-400" />
               </button>
             </div>
           </div>
+
+          {/* Invoices */}
+          {matchingInvoices.length > 0 && (
+            <div>
+              <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                Invoices
+              </p>
+              <div className="space-y-0.5">
+                {matchingInvoices.map((inv) => {
+                  const cust = customers.find((c) => c.id === inv.customerId);
+                  return (
+                    <button
+                      key={inv.id}
+                      onClick={() => handleSelect(`/app/invoices/${inv.id}`)}
+                      className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-left transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2.5 truncate">
+                        <Receipt className="w-4 h-4 text-emerald-500 shrink-0" />
+                        <div className="truncate">
+                          <span className="font-mono font-medium text-emerald-600 dark:text-emerald-400 mr-2">
+                            {inv.invoiceNumber}
+                          </span>
+                          <span className="font-medium truncate">{inv.title}</span>
+                          <span className="text-[11px] text-neutral-500 block truncate">
+                            {cust?.name || 'Unknown'} · {inv.status.replace('_', ' ')}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="font-mono text-neutral-600 dark:text-neutral-300 shrink-0 ml-2">
+                        {formatCurrency(inv.grandTotal, inv.currency)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Quotations */}
           {matchingQuotes.length > 0 && (
@@ -171,7 +237,7 @@ export const CommandPalette: React.FC = () => {
                     <button
                       key={quote.id}
                       onClick={() => handleSelect(`/app/quotes/${quote.id}`)}
-                      className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-left transition-colors"
+                      className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-left transition-colors cursor-pointer"
                     >
                       <div className="flex items-center gap-2.5 truncate">
                         <FileSpreadsheet className="w-4 h-4 text-neutral-400 shrink-0" />
@@ -206,7 +272,7 @@ export const CommandPalette: React.FC = () => {
                   <button
                     key={cust.id}
                     onClick={() => handleSelect(`/app/customers/${cust.id}`)}
-                    className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-left transition-colors"
+                    className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-left transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-2.5 truncate">
                       <Users className="w-4 h-4 text-neutral-400 shrink-0" />
@@ -236,7 +302,7 @@ export const CommandPalette: React.FC = () => {
                   <button
                     key={item.id}
                     onClick={() => handleSelect(`/app/catalogue/${item.id}/edit`)}
-                    className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-left transition-colors"
+                    className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-left transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-2.5 truncate">
                       <BookOpen className="w-4 h-4 text-neutral-400 shrink-0" />
@@ -257,6 +323,7 @@ export const CommandPalette: React.FC = () => {
 
           {q &&
             matchingQuotes.length === 0 &&
+            matchingInvoices.length === 0 &&
             matchingCustomers.length === 0 &&
             matchingCatalogue.length === 0 && (
               <div className="py-8 text-center text-neutral-500">

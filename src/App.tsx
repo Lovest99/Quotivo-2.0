@@ -25,6 +25,8 @@ import { QuoteEditorPage } from './pages/QuoteEditorPage';
 import { QuoteDetailPage } from './pages/QuoteDetailPage';
 import { QuotePreviewPage } from './pages/QuotePreviewPage';
 import { QuotesListPage } from './pages/QuotesListPage';
+import { InvoicesListPage } from './pages/InvoicesListPage';
+import { InvoiceDetailPage } from './pages/InvoiceDetailPage';
 import { ApprovalsPage } from './pages/ApprovalsPage';
 import { CustomersListPage } from './pages/CustomersListPage';
 import { CustomerDetailPage } from './pages/CustomerDetailPage';
@@ -37,6 +39,7 @@ import { NotificationsPage } from './pages/NotificationsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { AccessDeniedPage } from './pages/AccessDeniedPage';
+import { PublicDocumentPortalPage } from './pages/PublicDocumentPortalPage';
 
 export default function App() {
   return (
@@ -51,6 +54,10 @@ export default function App() {
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/onboarding" element={<OnboardingPage />} />
           <Route path="/pricing" element={<PricingPage />} />
+
+          {/* Public Client Share Portals (WhatsApp / LinkedIn / Email Links) */}
+          <Route path="/p/quote/:token" element={<PublicDocumentPortalPage docType="quote" />} />
+          <Route path="/p/invoice/:token" element={<PublicDocumentPortalPage docType="invoice" />} />
 
           {/* Authenticated Workspace Shell */}
           <Route path="/app" element={<AppShell />}>
@@ -68,6 +75,10 @@ export default function App() {
             <Route path="quotes/:quoteId" element={<QuoteDetailPage />} />
             <Route path="quotes/:quoteId/edit" element={<QuoteEditorPage />} />
             <Route path="quotes/:quoteId/preview" element={<QuotePreviewPage />} />
+
+            {/* Invoices */}
+            <Route path="invoices" element={<InvoicesListPage />} />
+            <Route path="invoices/:invoiceId" element={<InvoiceDetailPage />} />
 
             {/* Approvals */}
             <Route path="approvals" element={<ApprovalsPage />} />

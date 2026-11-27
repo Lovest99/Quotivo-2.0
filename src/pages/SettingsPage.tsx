@@ -62,6 +62,7 @@ export const SettingsPage: React.FC = () => {
   const [bState, setBState] = useState(business?.address?.state || '');
   const [bPostal, setBPostal] = useState(business?.address?.postalCode || '');
   const [bTaxNo, setBTaxNo] = useState(business?.taxRegistrationNumber || '');
+  const [bBankDetails, setBBankDetails] = useState(business?.bankDetails || '');
 
   // Keep form in sync when business state updates/hydrates
   React.useEffect(() => {
@@ -77,6 +78,7 @@ export const SettingsPage: React.FC = () => {
       if (business.address?.state) setBState(business.address.state);
       if (business.address?.postalCode) setBPostal(business.address.postalCode);
       if (business.taxRegistrationNumber !== undefined) setBTaxNo(business.taxRegistrationNumber);
+      if (business.bankDetails !== undefined) setBBankDetails(business.bankDetails);
     }
   }, [business]);
 
@@ -128,8 +130,9 @@ export const SettingsPage: React.FC = () => {
         country: business?.address?.country || 'United States',
       },
       taxRegistrationNumber: bTaxNo,
+      bankDetails: bBankDetails,
     });
-    showToast('Business profile and company logo updated', 'success');
+    showToast('Business profile, logo, and bank details updated', 'success');
   };
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -197,7 +200,7 @@ export const SettingsPage: React.FC = () => {
       email: inviteEmail,
       role: inviteRole,
       isActive: true,
-      avatarUrl: `https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&h=256&q=80`,
+      avatarUrl: '',
     });
     setInviteName('');
     setInviteEmail('');
@@ -239,7 +242,7 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="p-3 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-4 sm:space-y-6 animate-in fade-in duration-200">
       <div className="pb-1">
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight bg-gradient-to-r from-neutral-900 via-neutral-800 to-neutral-700 dark:from-white dark:via-neutral-100 dark:to-neutral-300 bg-clip-text text-transparent">
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
           Organization & Quoting Settings
         </h1>
         <p className="text-xs text-neutral-500 mt-0.5">
@@ -474,6 +477,22 @@ export const SettingsPage: React.FC = () => {
                 className="px-3 py-2 border border-neutral-200 dark:border-neutral-700 rounded-lg bg-neutral-50 dark:bg-neutral-800 text-xs font-mono"
               />
             </div>
+          </div>
+
+          <div className="space-y-2 pt-3 border-t border-neutral-100 dark:border-neutral-800">
+            <label className="font-semibold uppercase tracking-wider text-neutral-400 text-[10px] block">
+              Invoice Bank / Wire Payout Instructions
+            </label>
+            <textarea
+              rows={2}
+              value={bBankDetails}
+              onChange={(e) => setBBankDetails(e.target.value)}
+              placeholder="e.g. ACH / Wire: First Commercial Bank · Routing 021000021 · Account 4820-9910-44 · Reference Invoice #"
+              className="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 rounded-lg bg-neutral-50 dark:bg-neutral-800 text-xs font-mono text-neutral-900 dark:text-neutral-100"
+            />
+            <p className="text-[11px] text-neutral-400">
+              Automatically embedded on all newly created Smart Invoices and quote-to-invoice conversions.
+            </p>
           </div>
 
           <div className="pt-2 flex justify-end">
@@ -880,33 +899,20 @@ export const SettingsPage: React.FC = () => {
               type="url"
               value={profileAvatarUrl}
               onChange={(e) => setProfileAvatarUrl(e.target.value)}
-              placeholder="https://images.unsplash.com/photo-..."
+              placeholder="https://yourcompany.com/team/avatar.png"
               className="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 rounded-lg bg-neutral-50 dark:bg-neutral-800 text-xs font-mono"
             />
-            <div className="flex items-center gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() =>
-                  setProfileAvatarUrl(
-                    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&h=256&q=80'
-                  )
-                }
-                className="px-2.5 py-1 rounded bg-neutral-100 dark:bg-neutral-800 text-[11px] hover:bg-neutral-200 transition-colors"
-              >
-                Use Professional Portrait 1
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setProfileAvatarUrl(
-                    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=256&h=256&q=80'
-                  )
-                }
-                className="px-2.5 py-1 rounded bg-neutral-100 dark:bg-neutral-800 text-[11px] hover:bg-neutral-200 transition-colors"
-              >
-                Use Professional Portrait 2
-              </button>
-            </div>
+            {profileAvatarUrl && (
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setProfileAvatarUrl('')}
+                  className="px-2.5 py-1 rounded bg-neutral-100 dark:bg-neutral-800 text-[11px] text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors"
+                >
+                  Clear Photo (Use Initials)
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="pt-2 flex justify-end">
@@ -937,9 +943,7 @@ export const SettingsPage: React.FC = () => {
                   </span>
                 </div>
                 <h2 className="text-2xl font-bold text-neutral-900 dark:text-neutral-100 mt-1 capitalize flex items-center gap-2">
-                  <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 dark:from-blue-400 dark:via-indigo-300 dark:to-violet-300 bg-clip-text text-transparent">
-                    {currentPlan} Plan
-                  </span>
+                  <span>{currentPlan} Plan</span>
                   <span className="text-sm font-normal text-neutral-500">
                     ({currentPlan === 'basic' ? '$10/mo' : currentPlan === 'pro' ? '$29/mo' : '$79/mo'})
                   </span>
@@ -953,7 +957,7 @@ export const SettingsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setUpgradeModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
                 >
                   <CreditCard className="w-3.5 h-3.5" />
                   <span>Change or Upgrade Plan</span>
@@ -988,7 +992,7 @@ export const SettingsPage: React.FC = () => {
                 </div>
                 <div className="w-full bg-neutral-200 dark:bg-neutral-700 h-2.5 rounded-full overflow-hidden">
                   <div
-                    className="bg-gradient-to-r from-blue-600 to-indigo-600 h-full rounded-full transition-all duration-300"
+                    className="bg-blue-600 h-full rounded-full transition-all duration-300"
                     style={{
                       width: quotesMonthlyLimit === Infinity || quotesMonthlyLimit > 10000
                         ? '100%'

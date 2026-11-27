@@ -19,10 +19,10 @@ import {
   Layers,
   LayoutDashboard,
   FileSpreadsheet,
+  Receipt,
   CheckSquare,
   Users,
   BookOpen,
-  LayoutTemplate,
   RotateCcw,
   ShieldCheck,
   UserCheck,
@@ -38,6 +38,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
   const navigate = useNavigate();
   const {
     currentUser,
+    signOutUser,
     availableUsers,
     switchUser,
     switchRole,
@@ -50,6 +51,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
     setCommandPaletteOpen,
     business,
     quotes,
+    invoices,
     currentPlan,
     setUpgradeModalOpen,
   } = useApp();
@@ -60,7 +62,9 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
 
   const unreadNotifications = notifications.filter((n) => !n.read);
   const unreadCount = unreadNotifications.length;
-  const pendingApprovalsCount = quotes.filter((q) => q.status === 'awaiting_approval').length;
+  const pendingApprovalsCount =
+    quotes.filter((q) => q.status === 'awaiting_approval').length +
+    invoices.filter((i) => i.status === 'awaiting_approval').length;
 
   const roles: { role: UserRole; label: string; shortLabel: string; desc: string; icon: React.ReactNode }[] = [
     {
@@ -88,10 +92,11 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
 
   const planPrice = currentPlan === 'enterprise' ? '$79' : currentPlan === 'pro' ? '$29' : '$10';
 
-  // Desktop Top Navigation Links (PC on PC)
+  // Desktop Top Navigation Links (compact single-row, zero wrapping)
   const topNavItems = [
     { label: 'Dashboard', to: '/app', icon: LayoutDashboard, end: true },
     { label: 'Quotes', to: '/app/quotes', icon: FileSpreadsheet },
+    { label: 'Invoices', to: '/app/invoices', icon: Receipt },
     {
       label: 'Approvals',
       to: '/app/approvals',
@@ -100,7 +105,6 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
     },
     { label: 'Customers', to: '/app/customers', icon: Users },
     { label: 'Catalogue', to: '/app/catalogue', icon: BookOpen },
-    { label: 'Templates', to: '/app/templates', icon: LayoutTemplate },
     { label: 'Settings', to: '/app/settings/business', icon: Settings },
   ];
 
@@ -384,7 +388,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
                   <span className={`absolute bottom-0 right-0 w-2 h-2 rounded-full border border-white dark:border-neutral-900 ${currentUser.role === 'owner' ? 'bg-blue-600' : currentUser.role === 'approver' ? 'bg-amber-500' : 'bg-neutral-400'}`} />
                 </div>
               ) : (
-                <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-2xs">
+                <div className="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs shadow-2xs">
                   {currentUser.name.charAt(0)}
                 </div>
               )}
@@ -525,11 +529,12 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
                       <span>Workspace Settings</span>
                     </button>
                     <button
-                      onClick={() => {
+                      onClick={async () => {
                         setIsUserMenuOpen(false);
+                        await signOutUser();
                         navigate('/login');
                       }}
-                      className="w-full flex items-center gap-2 px-3.5 py-1.5 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                      className="w-full flex items-center gap-2 px-3.5 py-1.5 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                     >
                       <LogOut className="w-3.5 h-3.5" />
                       <span>Switch Session / Sign Out</span>

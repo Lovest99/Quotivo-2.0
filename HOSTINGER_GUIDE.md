@@ -28,9 +28,13 @@ DATABASE_URL=postgresql://quotivo_user:your_password@localhost:5432/quotivo_db
 # SQL_DB_NAME=quotivo_db
 
 # n8n Automation Engine Webhooks (Secured server-side)
-N8N_WEBHOOK_CREATE_URL=https://mawaahtsham.app.n8n.cloud/webhook/quotivo/quote-request
-N8N_WEBHOOK_APPROVE_URL=https://mawaahtsham.app.n8n.cloud/webhook/quotivo/quote-approve
-N8N_API_KEY='9oi?9JFo7"K£33:zwiE6Y(}9<[+|Ta=X&'
+N8N_CREATE_DRAFT_WEBHOOK=https://your-n8n-instance.app.n8n.cloud/webhook/quotivo/quote-request
+N8N_APPROVE_WEBHOOK=https://your-n8n-instance.app.n8n.cloud/webhook/quotivo/quote-approve
+N8N_API_KEY=your_n8n_api_key_here
+
+# Optional Direct Email Fallback (Resend)
+RESEND_API_KEY=re_your_resend_api_key_here
+EMAIL_FROM=Quotivo <billing@yourdomain.com>
 ```
 
 ---

@@ -2,37 +2,44 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { StorageService } from '../services/storage';
-import { Quote } from '../types';
+import { Quote, Invoice } from '../types';
 import { CurrencyAmount } from '../components/ui/CurrencyAmount';
-import { QuoteStatusBadge } from '../components/ui/StatusBadges';
+import { QuoteStatusBadge, InvoiceStatusBadge } from '../components/ui/StatusBadges';
 import { formatDate } from '../utils/formatters';
 import {
   CheckSquare,
-  Clock,
-  MessageSquare,
-  CheckCircle2,
   AlertCircle,
-  Eye,
-  ShieldCheck,
   Send,
-  Lock,
   X,
-  FileText,
   ChevronRight,
+  Receipt,
+  Loader2,
+  Mail,
 } from 'lucide-react';
 
 export const ApprovalsPage: React.FC = () => {
-  const { quotes, customers, currentUser, refreshQuotes, showToast } = useApp();
+  const {
+    quotes,
+    invoices,
+    customers,
+    currentUser,
+    refreshQuotes,
+    approveAndAutoSendQuote,
+    approveAndAutoSendInvoice,
+    showToast,
+  } = useApp();
 
   const [activeTab, setActiveTab] = useState<'pending' | 'changes' | 'approved'>('pending');
   const [selectedQuote, setSelectedQuote] = useState<Quote | null>(null);
   const [feedbackComment, setFeedbackComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [approvingInvoiceId, setApprovingInvoiceId] = useState<string | null>(null);
   const [isMobileReviewOpen, setIsMobileReviewOpen] = useState(false);
 
   const canApprove = currentUser.role === 'owner' || currentUser.role === 'approver';
 
   const pendingQuotes = quotes.filter((q) => q.status === 'awaiting_approval');
+  const pendingInvoices = invoices.filter((i) => i.status === 'awaiting_approval');
   const changesQuotes = quotes.filter((q) => q.status === 'changes_requested');
   const approvedQuotes = quotes.filter((q) => q.status === 'approved' || q.status === 'sent' || q.status === 'accepted');
 
@@ -48,9 +55,9 @@ export const ApprovalsPage: React.FC = () => {
     setIsMobileReviewOpen(true);
   };
 
-  const handleApprove = (quote: Quote) => {
+  const handleApprove = async (quote: Quote) => {
     if (!canApprove) {
-      showToast('Staff role cannot approve quotations. Switch role in demo banner.', 'error');
+      showToast('Staff role cannot approve quotations. Switch role in the top bar.', 'error');
       return;
     }
     if (quote.flags.missingPrices) {
@@ -59,22 +66,48 @@ export const ApprovalsPage: React.FC = () => {
     }
 
     setIsSubmitting(true);
-    const result = StorageService.approveRevision(
-      quote.id,
-      quote.currentRevision,
-      currentUser,
-      feedbackComment || 'Revision approved from inbox.'
-    );
-    setIsSubmitting(false);
+    try {
+      const result = await approveAndAutoSendQuote(
+        quote,
+        feedbackComment || 'Approved from governance inbox and auto-emailed.'
+      );
+      if (result.success && result.quote) {
+        const cust = customers.find((c) => c.id === quote.customerId);
+        showToast(
+          result.emailSent
+            ? `${quote.quoteNumber} Rev ${quote.currentRevision} approved & automatically emailed to ${cust?.email || 'client'}`
+            : `Revision ${quote.currentRevision} approved`,
+          'success'
+        );
+        setSelectedQuote(null);
+        setIsMobileReviewOpen(false);
+        setFeedbackComment('');
+      } else {
+        showToast(result.error || 'Approval failed', 'error');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
-    if (result.success && result.quote) {
-      showToast(`Revision ${quote.currentRevision} approved!`, 'success');
-      refreshQuotes();
-      setSelectedQuote(null);
-      setIsMobileReviewOpen(false);
-      setFeedbackComment('');
-    } else {
-      showToast(result.error || 'Approval failed', 'error');
+  const handleApproveInvoice = async (inv: Invoice) => {
+    if (!canApprove) {
+      showToast('Only Owners and Approvers can approve invoices.', 'error');
+      return;
+    }
+    setApprovingInvoiceId(inv.id);
+    try {
+      const res = await approveAndAutoSendInvoice(inv);
+      if (res.success) {
+        showToast(
+          `Invoice ${inv.invoiceNumber} approved & automatically emailed to ${
+            res.invoice?.recipientEmail || 'client'
+          }`,
+          'success'
+        );
+      }
+    } finally {
+      setApprovingInvoiceId(null);
     }
   };
 
@@ -203,6 +236,89 @@ export const ApprovalsPage: React.FC = () => {
         </button>
       </div>
 
+      {/* Pending Invoices Awaiting Sign-off (Auto-Emails Client Upon Approval) */}
+      {activeTab === 'pending' && pendingInvoices.length > 0 && (
+        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-neutral-100 dark:border-neutral-800">
+            <div className="flex items-center gap-2">
+              <Receipt className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-200">
+                Invoices Pending Sign-Off ({pendingInvoices.length})
+              </h2>
+            </div>
+            <span className="text-[11px] text-neutral-500">
+              Automatically emails client upon approval
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            {pendingInvoices.map((inv) => {
+              const cust = customers.find((c) => c.id === inv.customerId);
+              return (
+                <div
+                  key={inv.id}
+                  className="p-3 rounded-lg border border-neutral-200/90 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Link
+                        to={`/app/invoices/${inv.id}`}
+                        className="font-mono font-bold text-blue-600 dark:text-blue-400 hover:underline"
+                      >
+                        {inv.invoiceNumber}
+                      </Link>
+                      <InvoiceStatusBadge status={inv.status} />
+                      {inv.quoteNumber && (
+                        <span className="font-mono text-[10px] text-neutral-400">
+                          Ref {inv.quoteNumber}
+                        </span>
+                      )}
+                    </div>
+                    <p className="font-semibold text-neutral-900 dark:text-neutral-100 mt-0.5 truncate">
+                      {inv.title}
+                    </p>
+                    <p className="text-[11px] text-neutral-500 truncate">
+                      {cust?.companyName || cust?.name} · Due {formatDate(inv.dueDate)}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                    <CurrencyAmount
+                      amount={inv.grandTotal}
+                      currency={inv.currency}
+                      className="font-mono font-bold text-sm text-neutral-900 dark:text-neutral-100"
+                    />
+                    <div className="flex items-center gap-1.5">
+                      <Link
+                        to={`/app/invoices/${inv.id}`}
+                        className="px-2.5 py-1.5 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-md text-xs font-medium text-neutral-700 dark:text-neutral-200"
+                      >
+                        Review
+                      </Link>
+                      {canApprove && (
+                        <button
+                          type="button"
+                          disabled={approvingInvoiceId === inv.id}
+                          onClick={() => handleApproveInvoice(inv)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-md text-xs font-semibold cursor-pointer whitespace-nowrap"
+                        >
+                          {approvingInvoiceId === inv.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Send className="w-3.5 h-3.5" />
+                          )}
+                          <span>Approve & Email</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Main Grid: Inbox list + Review detail pane (desktop) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {/* Quotes List */}
@@ -223,7 +339,7 @@ export const ApprovalsPage: React.FC = () => {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="font-mono font-bold text-xs text-blue-600 dark:text-blue-400">
                         {q.quoteNumber}
                       </span>
@@ -282,7 +398,7 @@ export const ApprovalsPage: React.FC = () => {
             <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 space-y-4 text-xs shadow-2xs">
               <div className="flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800 pb-3">
                 <h3 className="font-semibold text-neutral-900 dark:text-neutral-100">
-                  Revision Review & Action
+                  Revision Review & Auto-Email
                 </h3>
                 <span className="font-mono font-bold text-blue-600">
                   Rev {selectedQuote.currentRevision}
@@ -330,20 +446,21 @@ export const ApprovalsPage: React.FC = () => {
 
               <div className="space-y-2 pt-2">
                 {canApprove && selectedQuote.status === 'awaiting_approval' && (
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-2">
                     <button
                       type="button"
                       disabled={isSubmitting || selectedQuote.flags.missingPrices}
                       onClick={() => handleApprove(selectedQuote)}
-                      className="py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg font-semibold text-xs shadow-xs cursor-pointer"
+                      className="w-full inline-flex items-center justify-center gap-1.5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg font-semibold text-xs shadow-xs cursor-pointer"
                     >
-                      Approve
+                      {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
+                      <span>{isSubmitting ? 'Approving & Emailing...' : 'Approve & Auto-Email Client'}</span>
                     </button>
                     <button
                       type="button"
                       disabled={isSubmitting}
                       onClick={() => handleRequestChanges(selectedQuote)}
-                      className="py-2 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 text-neutral-800 dark:text-neutral-200 rounded-lg font-semibold text-xs border border-neutral-200 dark:border-neutral-700 cursor-pointer"
+                      className="w-full py-2 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 text-neutral-800 dark:text-neutral-200 rounded-lg font-semibold text-xs border border-neutral-200 dark:border-neutral-700 cursor-pointer"
                     >
                       Request Changes
                     </button>
@@ -360,7 +477,7 @@ export const ApprovalsPage: React.FC = () => {
             </div>
           ) : (
             <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-6 text-center text-xs text-neutral-400">
-              Select a quotation from the list to review details and take approval action.
+              Select a quotation from the list to review details and approve with automatic client email dispatch.
             </div>
           )}
         </div>
@@ -423,20 +540,21 @@ export const ApprovalsPage: React.FC = () => {
 
             <div className="space-y-2 pt-2">
               {canApprove && selectedQuote.status === 'awaiting_approval' && (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-2">
                   <button
                     type="button"
                     disabled={isSubmitting || selectedQuote.flags.missingPrices}
                     onClick={() => handleApprove(selectedQuote)}
-                    className="py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg font-semibold text-xs shadow-xs"
+                    className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg font-semibold text-xs shadow-xs"
                   >
-                    Approve
+                    {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
+                    <span>{isSubmitting ? 'Approving & Emailing...' : 'Approve & Auto-Email Client'}</span>
                   </button>
                   <button
                     type="button"
                     disabled={isSubmitting}
                     onClick={() => handleRequestChanges(selectedQuote)}
-                    className="py-2.5 bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 rounded-lg font-semibold text-xs border border-neutral-200 dark:border-neutral-700"
+                    className="w-full py-2.5 bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 rounded-lg font-semibold text-xs border border-neutral-200 dark:border-neutral-700"
                   >
                     Request Changes
                   </button>

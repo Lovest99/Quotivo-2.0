@@ -3,7 +3,7 @@ import { ActivityEvent } from '../../types';
 import { formatDateTime } from '../../utils/formatters';
 import {
   FileText,
-  Sparkles,
+  FileCheck2,
   Clock,
   MessageSquare,
   CheckCircle2,
@@ -12,6 +12,8 @@ import {
   CheckCheck,
   XCircle,
   Copy,
+  Receipt,
+  Share2,
 } from 'lucide-react';
 
 interface ActivityTimelineProps {
@@ -33,25 +35,31 @@ export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({ events, clas
       case 'request_created':
         return <FileText className="w-3.5 h-3.5 text-neutral-500" />;
       case 'draft_generated':
-        return <Sparkles className="w-3.5 h-3.5 text-blue-600" />;
+        return <FileCheck2 className="w-3.5 h-3.5 text-blue-600" />;
       case 'submitted_for_approval':
         return <Clock className="w-3.5 h-3.5 text-blue-600" />;
       case 'changes_requested':
         return <MessageSquare className="w-3.5 h-3.5 text-orange-600" />;
       case 'approved':
+      case 'invoice_approved':
         return <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />;
       case 'send_attempted':
+      case 'invoice_sent':
         return <Send className="w-3.5 h-3.5 text-indigo-600" />;
       case 'delivery_failed':
         return <AlertCircle className="w-3.5 h-3.5 text-rose-600" />;
       case 'delivered':
-        return <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />;
+      case 'invoice_paid':
       case 'customer_accepted':
         return <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />;
       case 'customer_declined':
         return <XCircle className="w-3.5 h-3.5 text-rose-600" />;
       case 'new_revision_created':
         return <Copy className="w-3.5 h-3.5 text-neutral-600" />;
+      case 'invoice_created':
+        return <Receipt className="w-3.5 h-3.5 text-blue-600" />;
+      case 'document_shared':
+        return <Share2 className="w-3.5 h-3.5 text-blue-600" />;
       default:
         return <FileText className="w-3.5 h-3.5 text-neutral-400" />;
     }

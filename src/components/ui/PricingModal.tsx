@@ -2,13 +2,8 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   Check,
-  Zap,
-  Shield,
   X,
   CreditCard,
-  Building2,
-  ArrowRight,
-  HelpCircle,
 } from 'lucide-react';
 
 export const PricingModal: React.FC = () => {
@@ -18,7 +13,6 @@ export const PricingModal: React.FC = () => {
     currentPlan,
     billingInterval,
     changePlan,
-    showToast,
   } = useApp();
 
   const [interval, setInterval] = useState<'monthly' | 'annual'>(billingInterval);
@@ -46,13 +40,13 @@ export const PricingModal: React.FC = () => {
         <div className="p-4 sm:p-6 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
-                Commercial Quoting Engine
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                Commercial Quoting & Invoicing
               </span>
               <span className="text-xs text-neutral-400">· Active: {currentPlan.toUpperCase()}</span>
             </div>
-            <h2 className="text-lg sm:text-xl font-bold tracking-tight bg-gradient-to-r from-neutral-900 via-blue-900 to-indigo-900 dark:from-white dark:via-blue-200 dark:to-indigo-300 bg-clip-text text-transparent mt-1">
-              Upgrade Your Quoting Capacity
+            <h2 className="text-lg sm:text-xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100 mt-1">
+              Upgrade Your Workspace Capacity
             </h2>
           </div>
 
@@ -330,7 +324,7 @@ export const PricingModal: React.FC = () => {
           <div className="p-3 bg-neutral-50 dark:bg-neutral-800/40 rounded-xl border border-neutral-200 dark:border-neutral-700/80 flex items-center justify-between text-xs text-neutral-500">
             <div className="flex items-center gap-2">
               <CreditCard className="w-4 h-4 text-neutral-400" />
-              <span>Simulated payment test mode active · No credit card charge required</span>
+              <span>Instant plan activation · Upgrade or adjust anytime</span>
             </div>
             <span className="font-mono text-[10px] text-emerald-600 font-semibold">SSL 256-bit Encrypted</span>
           </div>

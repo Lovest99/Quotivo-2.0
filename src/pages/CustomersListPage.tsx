@@ -21,8 +21,8 @@ export const CustomersListPage: React.FC = () => {
     <div className="p-3 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-4 sm:space-y-6 animate-in fade-in duration-200">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight bg-gradient-to-r from-neutral-900 via-neutral-800 to-neutral-700 dark:from-white dark:via-neutral-100 dark:to-neutral-300 bg-clip-text text-transparent flex items-center gap-2">
-            <Users className="w-5 h-5 text-blue-600 shrink-0" />
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
+            <Users className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0" />
             <span>Customer Directory</span>
           </h1>
           <p className="text-xs text-neutral-500 mt-0.5">
@@ -32,7 +32,7 @@ export const CustomersListPage: React.FC = () => {
 
         <Link
           to="/app/customers/new"
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-lg text-xs font-semibold shadow-xs self-start sm:self-auto shrink-0"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-2xs self-start sm:self-auto shrink-0 whitespace-nowrap transition-colors"
         >
           <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
           <span>Add New Customer</span>

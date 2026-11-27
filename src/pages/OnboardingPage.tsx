@@ -16,8 +16,6 @@ import {
   Upload,
   Image,
   X,
-  Sparkles,
-  Layers,
 } from 'lucide-react';
 
 const ONBOARDING_STEP_KEY = 'aqg_onboarding_step_v1';
@@ -82,17 +80,6 @@ export const OnboardingPage: React.FC = () => {
     setBPhone(preset.samplePhone);
     setQCurrency(preset.defaultCurrency);
     setQTaxRate(preset.defaultTaxRate);
-
-    // Provide default logo preview if empty
-    if (!bLogoUrl) {
-      setBLogoUrl(
-        preset.id === 'hvac'
-          ? 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=200&h=80&q=80'
-          : preset.id === 'electrical'
-          ? 'https://images.unsplash.com/photo-1544725176-7c40e5a71c5e?auto=format&fit=crop&w=200&h=80&q=80'
-          : 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=200&h=80&q=80'
-      );
-    }
 
     showToast(`Loaded industry profile for ${preset.name}`, 'info');
   };
